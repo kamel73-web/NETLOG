@@ -1507,7 +1507,14 @@ export default function DonneurDashboard({
 
       {/* 4. FACTURES SUB-TAB (ESPACE FACTURATION COMMERCIALE & CONSOLIDATION) */}
       {activeSubTab === "factures" && (
-        <DonneurFactures invoices={myInvoices} loading={invoicesLoading} />
+        <DonneurFactures
+  invoices={myInvoices}
+  loading={invoicesLoading}
+  onRefresh={async () => {
+    const updatedInvoices = await loadMyInvoices();
+    setMyInvoices(updatedInvoices);
+  }}
+/>
       )}
 
       {/* ANCIEN ÉCRAN DES FACTURES (désactivé, à supprimer) */}
