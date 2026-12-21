@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { 
   Plus, 
   Trash, 
@@ -138,20 +138,21 @@ export default function DonneurDashboard({
   // Factures reçues (lues en base : le donneur d'ordre peut seulement les consulter)
   const [myInvoices, setMyInvoices] = useState<Invoice[]>([]);
   const [invoicesLoading, setInvoicesLoading] = useState(true);
+  const refreshInvoices = useCallback(async () => {
+    setInvoicesLoading(true);
+    try {
+      const list = await loadMyInvoices();
+      setMyInvoices(list);
+    } catch (err) {
+      console.error("Chargement des factures:", err);
+    } finally {
+      setInvoicesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    let alive = true;
-    loadMyInvoices()
-      .then((list) => {
-        if (alive) setMyInvoices(list);
-      })
-      .catch((err) => console.error("Chargement des factures:", err))
-      .finally(() => {
-        if (alive) setInvoicesLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [activeSubTab]);
+    void refreshInvoices();
+  }, [activeSubTab, refreshInvoices]);
 
   // Form State for creating a new offer
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -1508,13 +1509,10 @@ export default function DonneurDashboard({
       {/* 4. FACTURES SUB-TAB (ESPACE FACTURATION COMMERCIALE & CONSOLIDATION) */}
       {activeSubTab === "factures" && (
         <DonneurFactures
-  invoices={myInvoices}
-  loading={invoicesLoading}
-  onRefresh={async () => {
-    const updatedInvoices = await loadMyInvoices();
-    setMyInvoices(updatedInvoices);
-  }}
-/>
+          invoices={myInvoices}
+          loading={invoicesLoading}
+          onRefresh={refreshInvoices}
+        />
       )}
 
       {/* ANCIEN ÉCRAN DES FACTURES (désactivé, à supprimer) */}

@@ -1,7 +1,3 @@
--- À placer dans supabase/migrations/20261115_harden_anon_privileges.sql
--- Appliquée et testée sur le STAGING le 15/11/2026. NON appliquée en production (sauvegarde requise).
-
--- 1) Règles RLS : TO public devient TO authenticated, sauf la lecture publique des wilayas/communes
 DO $$
 DECLARE r record;
 BEGIN
@@ -17,8 +13,6 @@ BEGIN
   END LOOP;
 END $$;
 
--- 2) Fonctions : aucun droit pour PUBLIC/anon ; authenticated + service_role gardent les fonctions métier ;
---    les fonctions de déclencheur ne sont plus appelables.
 DO $$
 DECLARE r record;
 BEGIN
@@ -39,7 +33,6 @@ END $$;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon;
 
--- 3) Tables : anon n'a rien sauf la lecture des wilayas et communes ; privilèges inutiles retirés
 DO $$
 DECLARE r record;
 BEGIN
@@ -54,4 +47,4 @@ BEGIN
   END LOOP;
 END $$;
 
-GRANT SELECT ON public.wilayas, public.communes TO anon;
+GRANT SELECT ON public.wilayas, public.communes TO anon;;

@@ -25,6 +25,10 @@ export interface InvoiceLine {
   prix_unitaire_ht: number;
   montant_ht: number;
   active: boolean;
+  controle: "a_controler" | "conforme" | "ecart";
+  controle_note: string | null;
+  controle_par: string | null;
+  controle_at: string | null;
 }
 
 export interface Invoice {
@@ -50,6 +54,17 @@ export interface Invoice {
   notes: string | null;
   motif_annulation: string | null;
   created_at: string;
+
+  controle_statut: "a_controler" | "partiel" | "ecart" | "conforme";
+  paiement_declare_at: string | null;
+  paiement_declare_par: string | null;
+  paiement_declare_date: string | null;
+  paiement_declare_mode: PaymentMode | null;
+  paiement_declare_reference: string | null;
+  paiement_conteste_at: string | null;
+  paiement_conteste_motif: string | null;
+  paiement_confirme_at: string | null;
+
   lines: InvoiceLine[];
 }
 
@@ -80,6 +95,10 @@ function normalizeInvoice(raw: any): Invoice {
       prix_unitaire_ht: num(l.prix_unitaire_ht),
       montant_ht: num(l.montant_ht),
       active: Boolean(l.active),
+      controle: l.controle ?? "a_controler",
+      controle_note: l.controle_note ?? null,
+      controle_par: l.controle_par ?? null,
+      controle_at: l.controle_at ?? null,
     }))
     .sort((a, b) => a.id - b.id);
   return {
@@ -105,6 +124,17 @@ function normalizeInvoice(raw: any): Invoice {
     notes: raw.notes ?? null,
     motif_annulation: raw.motif_annulation ?? null,
     created_at: raw.created_at,
+
+    controle_statut: raw.controle_statut ?? "a_controler",
+    paiement_declare_at: raw.paiement_declare_at ?? null,
+    paiement_declare_par: raw.paiement_declare_par ?? null,
+    paiement_declare_date: raw.paiement_declare_date ?? null,
+    paiement_declare_mode: raw.paiement_declare_mode ?? null,
+    paiement_declare_reference: raw.paiement_declare_reference ?? null,
+    paiement_conteste_at: raw.paiement_conteste_at ?? null,
+    paiement_conteste_motif: raw.paiement_conteste_motif ?? null,
+    paiement_confirme_at: raw.paiement_confirme_at ?? null,
+
     lines,
   };
 }
@@ -129,7 +159,7 @@ export interface CompletedMission extends BillableMission {
 export async function loadCompletedMissions(): Promise<CompletedMission[]> {
   const { data: ms, error: mErr } = await supabase
     .from("missions")
-    .select("id, offer_id, dechargement_at, livraison_confirmee_at")
+    .select("id, offer_id, dechargement_at, livraison_confirmee_at, is_own_fleet")
     .eq("status", "cloturee")
     .order("id", { ascending: false });
   if (mErr) throw new Error(mErr.message);
@@ -163,7 +193,7 @@ export async function loadCompletedMissions(): Promise<CompletedMission[]> {
   const wilayaName = new Map<number, string>(((wil.data as any[]) ?? []).map((w) => [Number(w.code), String(w.name)]));
 
   return missions
-    .filter((m) => offerById.has(Number(m.offer_id)))
+    .filter((m) => !m.is_own_fleet && offerById.has(Number(m.offer_id)))
     .map((m) => {
       const o = offerById.get(Number(m.offer_id));
       const dep = wilayaName.get(Number(o.wilaya_depart)) ?? String(o.wilaya_depart);
@@ -208,18 +238,74 @@ export async function createInvoice(params: {
   return normalizeInvoice(data);
 }
 
-export async function markInvoicePaid(params: {
+/**
+ * Contrôle des lignes d'une facture par le donneur d'ordre.
+ * Les lignes peuvent être transmises par lots.
+ */
+export async function controlInvoiceLines(params: {
+  invoiceId: number;
+  lines: Array<{
+    lineId: number;
+    controle: "conforme" | "ecart";
+    note?: string | null;
+  }>;
+}): Promise<any> {
+  const p_lines = params.lines.map((line) => ({
+    line_id: line.lineId,
+    controle: line.controle,
+    note: line.note?.trim() || null,
+  }));
+
+  const { data, error } = await supabase.rpc("control_invoice_lines", {
+    p_invoice_id: params.invoiceId,
+    p_lines,
+  });
+
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/**
+ * Déclaration d'un paiement effectué directement au transporteur.
+ * Cette fonction ne déclenche aucun transfert de fonds.
+ */
+export async function declareInvoicePayment(params: {
   invoiceId: number;
   mode: PaymentMode;
   reference?: string;
-  paidOn?: string;
+  paidOn: string;
 }): Promise<Invoice> {
-  const { data, error } = await supabase.rpc("mark_invoice_paid", {
+  const { data, error } = await supabase.rpc("declare_invoice_payment", {
     p_invoice_id: params.invoiceId,
     p_mode: params.mode,
-    p_reference: params.reference ?? null,
-    p_paid_on: params.paidOn ?? new Date().toISOString().slice(0, 10),
+    p_reference: params.reference?.trim() || null,
+    p_paid_on: params.paidOn,
   });
+
+  if (error) throw new Error(error.message);
+  return normalizeInvoice(data);
+}
+
+/** Confirmation par le transporteur de la réception du paiement déclaré. */
+export async function confirmInvoicePayment(invoiceId: number): Promise<Invoice> {
+  const { data, error } = await supabase.rpc("confirm_invoice_payment", {
+    p_invoice_id: invoiceId,
+  });
+
+  if (error) throw new Error(error.message);
+  return normalizeInvoice(data);
+}
+
+/** Contestation par le transporteur d'une déclaration de paiement. */
+export async function disputeInvoicePayment(params: {
+  invoiceId: number;
+  motif: string;
+}): Promise<Invoice> {
+  const { data, error } = await supabase.rpc("dispute_invoice_payment", {
+    p_invoice_id: params.invoiceId,
+    p_motif: params.motif.trim(),
+  });
+
   if (error) throw new Error(error.message);
   return normalizeInvoice(data);
 }

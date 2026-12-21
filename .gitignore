@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 *.bak-ldv*
+
+# Supabase CLI temporary files
+/supabase/.temp/

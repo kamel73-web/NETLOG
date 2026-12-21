@@ -1,8 +1,3 @@
--- À placer dans supabase/migrations/20261116_vehicle_owner_type_et_controle_proposition.sql
--- Appliquée et testée sur le STAGING le 16/11/2026. NON appliquée en production (sauvegarde requise).
-
--- 1) Type de propriétaire explicite sur les véhicules.
---    transporteur_id reste l'identifiant du propriétaire (aucun changement de code applicatif).
 alter table public.vehicles add column if not exists owner_type text;
 
 update public.vehicles v
@@ -21,7 +16,7 @@ begin
     select case when role = 'transporteur' then 'transporteur' else 'donneur_ordre' end
       into new.owner_type from public.profiles where id = new.transporteur_id;
   else
-    new.owner_type := old.owner_type;  -- non modifiable
+    new.owner_type := old.owner_type;
   end if;
   return new;
 end $$;
@@ -32,9 +27,6 @@ drop trigger if exists trg_vehicle_owner_type on public.vehicles;
 create trigger trg_vehicle_owner_type before insert or update on public.vehicles
   for each row execute function public.trg_vehicle_owner_type();
 
--- 2) Une proposition ne peut citer qu'un camion du transporteur (ou un camion qui lui est affecté
---    via un répertoire, statut accepté). Contrôle à l'insertion ou au changement de camion seulement,
---    pour ne pas bloquer les mises à jour de statut des propositions existantes.
 create or replace function public.trg_proposal_vehicle_check()
 returns trigger language plpgsql security definer set search_path to 'public' as $$
 begin
@@ -57,4 +49,4 @@ begin
     end if;
   end if;
   return new;
-end $$;
+end $$;;

@@ -1,6 +1,3 @@
--- Appliquée sur les projets Supabase le 18/11/2026.
--- confirm_delivery enregistrait la réserve du donneur d'ordre seulement dans les anciennes colonnes.
--- La lettre de voiture ne lit que mission_reserves : on y écrit maintenant la réserve AVANT la clôture.
 create or replace function public.confirm_delivery(p_mission_id bigint, p_reserves text default null::text)
  returns missions
  language plpgsql
@@ -55,4 +52,4 @@ end;
 $function$;
 
 revoke all on function public.confirm_delivery(bigint, text) from public, anon;
-grant execute on function public.confirm_delivery(bigint, text) to authenticated, service_role;
+grant execute on function public.confirm_delivery(bigint, text) to authenticated, service_role;;

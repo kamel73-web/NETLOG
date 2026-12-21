@@ -1,17 +1,7 @@
--- À placer dans supabase/migrations/20261126_flotte_propre_type1_affectation_directe.sql
--- Appliquée et testée sur le staging, puis sur la base principale le 26/11/2026.
--- Flotte propre de type 1 : affectation directe d'une offre à un véhicule du donneur d'ordre.
--- Un chauffeur par véhicule ; la mission est créée en statut « creee », le chauffeur confirme la réception
--- (-> acceptee_chauffeur), puis le workflow habituel (chargement, déchargement, livraison) s'applique.
--- Aucune facture, aucune commission, aucun coût pour ces missions.
-
--- 1) Lien véhicule -> chauffeur
 alter table public.vehicles
   add column if not exists chauffeur_id uuid references public.profiles(id) on delete set null;
 create index if not exists idx_vehicles_chauffeur on public.vehicles(chauffeur_id) where chauffeur_id is not null;
 
--- Le contournement ne dépend que de l'absence de session utilisateur
--- (current_user vaut toujours le propriétaire dans une fonction SECURITY DEFINER).
 create or replace function public.trg_vehicle_driver_check()
 returns trigger language plpgsql security definer set search_path to 'public' as $$
 begin
@@ -32,15 +22,12 @@ drop trigger if exists trg_vehicle_driver_check on public.vehicles;
 create trigger trg_vehicle_driver_check before insert or update on public.vehicles
   for each row execute function public.trg_vehicle_driver_check();
 
--- 2) Marqueur de mission de flotte propre + audience dédiée (visible du seul propriétaire, de l'administrateur
---    et des participants de la mission, via private.can_view_freight_offer)
 alter table public.missions add column if not exists is_own_fleet boolean not null default false;
 
 alter table public.freight_offers drop constraint if exists freight_offers_audience_check;
 alter table public.freight_offers add constraint freight_offers_audience_check
   check (audience in ('public', 'own_fleet', 'affiliates', 'own_fleet_and_affiliates', 'fleet_direct'));
 
--- 3) Publication avec affectation directe à un véhicule
 create or replace function public.publish_fleet_assignment(p_offer jsonb, p_vehicle_id bigint)
 returns jsonb
 language plpgsql
@@ -137,7 +124,6 @@ end $$;
 revoke all on function public.publish_fleet_assignment(jsonb, bigint) from public, anon;
 grant execute on function public.publish_fleet_assignment(jsonb, bigint) to authenticated;
 
--- 4) Confirmation de réception par le chauffeur
 create or replace function public.confirm_fleet_assignment(p_mission_id bigint)
 returns public.missions
 language plpgsql
@@ -164,7 +150,6 @@ end $$;
 revoke all on function public.confirm_fleet_assignment(bigint) from public, anon;
 grant execute on function public.confirm_fleet_assignment(bigint) to authenticated;
 
--- 5) Pas de commission pour une mission de flotte propre (garde explicite, en plus des garde-fous existants)
 create or replace function public.confirm_delivery(p_mission_id bigint, p_reserves text default null::text)
  returns missions
  language plpgsql
@@ -221,4 +206,4 @@ end;
 $function$;
 
 revoke all on function public.confirm_delivery(bigint, text) from public, anon;
-grant execute on function public.confirm_delivery(bigint, text) to authenticated, service_role;
+grant execute on function public.confirm_delivery(bigint, text) to authenticated, service_role;;

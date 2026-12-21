@@ -1,8 +1,3 @@
--- À placer dans supabase/migrations/20261119_audience_visibility_fixes.sql
--- Complète 20261108_offer_audience_targeting.sql. Appliquée et testée sur le staging, puis sur la base principale le 19/11/2026.
-
--- 1) L'administrateur et les participants d'une mission (transporteur, chauffeur) doivent pouvoir lire l'offre,
---    quelle que soit son audience. La règle restrictive les masquait.
 create or replace function private.can_view_freight_offer(p_offer_id bigint)
 returns boolean
 language sql
@@ -56,8 +51,6 @@ $$;
 revoke all on function private.can_view_freight_offer(bigint) from public;
 grant execute on function private.can_view_freight_offer(bigint) to anon, authenticated;
 
--- 2) Les offres à audience restreinte ne peuvent être créées que par publish_freight_offer
---    (fonction SECURITY DEFINER, non soumise à cette règle) : l'insertion directe est limitée aux offres publiques.
 drop policy if exists freight_offers_insert_public_only_direct on public.freight_offers;
 create policy freight_offers_insert_public_only_direct
   on public.freight_offers
@@ -67,4 +60,4 @@ create policy freight_offers_insert_public_only_direct
   with check (
     coalesce(public.is_admin(), false)
     or (coalesce(audience, 'public') = 'public' and coalesce(visibility::text, 'public') = 'public')
-  );
+  );;

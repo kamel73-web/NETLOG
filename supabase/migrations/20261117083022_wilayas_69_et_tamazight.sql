@@ -1,9 +1,3 @@
--- À placer dans supabase/migrations/20261115_wilayas_69_et_tamazight.sql
--- Appliquée et vérifiée sur le STAGING le 15/11/2026. NON appliquée en production (sauvegarde requise).
--- Passage de 58 à 69 wilayas (réforme 2026) + colonnes Tamazight.
--- Les codes 1 à 58 ne changent pas. parent_code garde la wilaya d'origine des 11 nouvelles.
--- Les noms arabes des wilayas 59 à 69 sont à faire relire.
-
 alter table public.wilayas  add column if not exists parent_code smallint references public.wilayas(code);
 alter table public.wilayas  add column if not exists name_tzm text;
 alter table public.communes add column if not exists name_tzm text;
@@ -22,7 +16,6 @@ insert into public.wilayas (code, name, name_ar, parent_code) values
  (69, 'El Abiodh Sidi Cheikh',    'الأبيض سيدي الشيخ',    32)
 on conflict (code) do nothing;
 
--- Rattachement des 108 communes, avec contrôle strict de l'effectif attendu par wilaya.
 do $$
 declare
   r record;
@@ -63,4 +56,4 @@ begin
   if total <> 1541 then raise exception 'Total communes % au lieu de 1541', total; end if;
   select count(*) into total from public.communes where wilaya_code between 59 and 69;
   if total <> 108 then raise exception '% communes dans les wilayas 59-69 au lieu de 108', total; end if;
-end $$;
+end $$;;

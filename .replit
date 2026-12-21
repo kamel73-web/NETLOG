@@ -2,7 +2,7 @@ modules = ["nodejs-22", "web"]
 
 [nix]
 channel = "stable-25_05"
-packages = ["when"]
+packages = ["when", "supabase-cli"]
 
 [agent]
 expertMode = true
@@ -10,3 +10,11 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 180000
+
+[[ports]]
+localPort = 3000
+externalPort = 3000
+
+[[ports]]
+localPort = 24678
+externalPort = 80

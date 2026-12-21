@@ -1,11 +1,6 @@
--- Audiences de diffusion d'une offre :
--- public, flotte propre, affiliés sélectionnés, ou les deux.
--- Les anciennes offres deviennent publiques par défaut lors de l'ajout de la colonne.
 alter table public.freight_offers
   add column if not exists audience text not null default 'public';
 
--- Ferme par défaut les anciennes offres déjà marquées comme réservées.
--- Les offres publiques existantes gardent leur visibilité historique.
 update public.freight_offers
 set audience = 'affiliates'
 where coalesce(visibility::text, 'public') <> 'public'
@@ -38,15 +33,12 @@ create index if not exists idx_freight_offer_audience_carriers_carrier
 
 alter table public.freight_offer_audience_carriers enable row level security;
 
--- Les destinataires sont écrits uniquement dans la publication atomique.
 revoke all on table public.freight_offer_audience_carriers from anon, authenticated;
 
 create schema if not exists private;
 revoke create on schema private from public;
 grant usage on schema private to anon, authenticated;
 
--- Le prédicat RLS reste hors du schéma API public pour éviter qu'il soit
--- appelé comme une RPC et utilisé pour sonder la visibilité d'identifiants.
 create or replace function private.can_view_freight_offer(p_offer_id bigint)
 returns boolean
 language sql
@@ -94,8 +86,6 @@ $$;
 revoke all on function private.can_view_freight_offer(bigint) from public;
 grant execute on function private.can_view_freight_offer(bigint) to anon, authenticated;
 
--- Une règle restrictive combine avec les politiques historiques et empêche
--- toute ancienne politique permissive de divulguer une offre réservée.
 drop policy if exists freight_offers_audience_visibility on public.freight_offers;
 create policy freight_offers_audience_visibility
   on public.freight_offers
@@ -303,4 +293,4 @@ end;
 $$;
 
 revoke all on function public.publish_freight_offer(jsonb, text, uuid[]) from public;
-grant execute on function public.publish_freight_offer(jsonb, text, uuid[]) to authenticated;
+grant execute on function public.publish_freight_offer(jsonb, text, uuid[]) to authenticated;;

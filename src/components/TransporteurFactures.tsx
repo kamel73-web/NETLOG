@@ -9,7 +9,8 @@ import {
   loadBillableMissions,
   loadBillingProfile,
   loadMyInvoices,
-  markInvoicePaid,
+  confirmInvoicePayment,
+  disputeInvoicePayment,
   saveBillingProfile,
 } from "../lib/billing";
 import FactureDocument from "./FactureDocument";
@@ -60,10 +61,8 @@ export default function TransporteurFactures({
   const [timbre, setTimbre] = useState("");
   const [notes, setNotes] = useState("");
   const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
-  const [payTarget, setPayTarget] = useState<Invoice | null>(null);
-  const [payMode, setPayMode] = useState<PaymentMode>("virement");
-  const [payRef, setPayRef] = useState("");
-  const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
+  const [disputeTarget, setDisputeTarget] = useState<Invoice | null>(null);
+  const [disputeMotif, setDisputeMotif] = useState("");
   const [fRegime, setFRegime] = useState<"tva" | "ifu">("tva");
   const [fTva, setFTva] = useState("");
   const [fNis, setFNis] = useState("");
@@ -202,17 +201,44 @@ export default function TransporteurFactures({
     }
   };
 
-  const confirmPay = async () => {
-    if (!payTarget) return;
+  const confirmPaymentReceived = async (invoice: Invoice) => {
+    if (!window.confirm(
+      `Confirmez-vous avoir effectivement reçu le paiement de la facture n° ${invoice.numero} ?`
+    )) return;
+
     setBusy(true);
     try {
-      await markInvoicePaid({ invoiceId: payTarget.id, mode: payMode, reference: payRef, paidOn: payDate });
-      log(`Règlement de la facture n° ${payTarget.numero} enregistré.`, "success");
-      setPayTarget(null);
-      setPayRef("");
+      await confirmInvoicePayment(invoice.id);
+      log(`Réception du paiement de la facture n° ${invoice.numero} confirmée.`, "success");
       await refresh();
     } catch (err: any) {
-      log(err?.message ?? "Enregistrement impossible.", "danger");
+      log(err?.message ?? "Confirmation impossible.", "danger");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitPaymentDispute = async () => {
+    if (!disputeTarget) return;
+
+    const motif = disputeMotif.trim();
+    if (motif.length < 3 || motif.length > 300) {
+      log("Le motif de contestation doit contenir entre 3 et 300 caractères.", "warning");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await disputeInvoicePayment({
+        invoiceId: disputeTarget.id,
+        motif,
+      });
+      log(`Déclaration de paiement contestée pour la facture n° ${disputeTarget.numero}.`, "success");
+      setDisputeTarget(null);
+      setDisputeMotif("");
+      await refresh();
+    } catch (err: any) {
+      log(err?.message ?? "Contestation impossible.", "danger");
     } finally {
       setBusy(false);
     }
@@ -220,7 +246,9 @@ export default function TransporteurFactures({
 
   const identityOk = Boolean(currentUser?.nif && currentUser?.adresse);
   const live = invoices.filter((i) => i.status !== "annulee");
-  const aEncaisser = live.filter((i) => i.status === "emise").reduce((s, i) => s + i.montant_ttc, 0);
+  const aEncaisser = live
+    .filter((i) => i.status === "emise" && i.paiement_declare_at && !i.paiement_confirme_at)
+    .reduce((s, i) => s + i.montant_ttc, 0);
   const enRetard = live
     .filter((i) => invoiceDisplayStatus(i).tone === "late")
     .reduce((s, i) => s + i.montant_ttc, 0);
@@ -232,7 +260,7 @@ export default function TransporteurFactures({
       <div>
         <h2 className="text-base font-black text-slate-900 uppercase tracking-wide">Facturation</h2>
         <p className="text-[11px] text-slate-500">
-          Vos factures sont émises en votre nom. Le donneur d'ordre les consulte ; vous enregistrez les règlements reçus.
+          Vos factures sont émises en votre nom. Le donneur d'ordre déclare le paiement après règlement ; vous confirmez sa réception ou contestez la déclaration.
         </p>
       </div>
 
@@ -460,16 +488,31 @@ export default function TransporteurFactures({
                           <button onClick={() => setViewInvoice(inv)} className="px-2 py-1 border border-slate-200 rounded-lg font-bold cursor-pointer">
                             👁 Voir
                           </button>
-                          {inv.status === "emise" && (
-                            <button
-                              onClick={() => {
-                                setPayTarget(inv);
-                                setPayMode(inv.mode_reglement_prevu);
-                              }}
-                              className="ml-1 px-2 py-1 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer"
-                            >
-                              Encaisser
-                            </button>
+                          {inv.status === "emise" && inv.paiement_declare_at && !inv.paiement_confirme_at && (
+                            <>
+                              <button
+                                disabled={busy}
+                                onClick={() => void confirmPaymentReceived(inv)}
+                                className="ml-1 px-2 py-1 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                Confirmer réception
+                              </button>
+                              <button
+                                disabled={busy}
+                                onClick={() => {
+                                  setDisputeTarget(inv);
+                                  setDisputeMotif("");
+                                }}
+                                className="ml-1 px-2 py-1 bg-rose-600 text-white rounded-lg font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                Contester
+                              </button>
+                            </>
+                          )}
+                          {inv.status === "emise" && !inv.paiement_declare_at && (
+                            <span className="ml-1 text-[10px] text-slate-400">
+                              En attente du paiement
+                            </span>
                           )}
                         </td>
                       </tr>
@@ -482,33 +525,44 @@ export default function TransporteurFactures({
         </div>
       )}
 
-      {payTarget && (
+      {disputeTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 w-full max-w-md space-y-4">
-            <h3 className="text-sm font-black text-slate-900">Règlement de la facture n° {payTarget.numero}</h3>
-            <p className="text-xs text-slate-500">Montant : {money(payTarget.montant_ttc)} DA — à enregistrer une fois le paiement réellement reçu.</p>
+            <h3 className="text-sm font-black text-slate-900">
+              Contester le paiement — facture n° {disputeTarget.numero}
+            </h3>
+            <p className="text-xs text-slate-500">
+              Montant déclaré : {money(disputeTarget.montant_ttc)} DA.
+              Indiquez précisément pourquoi vous contestez cette déclaration.
+            </p>
             <div>
-              <label className={labelCls}>Mode de règlement reçu</label>
-              <select className={inputCls} value={payMode} onChange={(e) => setPayMode(e.target.value as PaymentMode)}>
-                {MODES.map((m) => (
-                  <option key={m.value} value={m.value}>{m.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={labelCls}>Référence (n° de chèque, de virement, de traite)</label>
-              <input className={inputCls} value={payRef} onChange={(e) => setPayRef(e.target.value)} />
-            </div>
-            <div>
-              <label className={labelCls}>Date de réception</label>
-              <input type="date" className={inputCls} value={payDate} onChange={(e) => setPayDate(e.target.value)} />
+              <label className={labelCls}>Motif de contestation (3 à 300 caractères) *</label>
+              <textarea
+                className={inputCls}
+                rows={4}
+                maxLength={300}
+                value={disputeMotif}
+                onChange={(e) => setDisputeMotif(e.target.value)}
+                placeholder="Ex. : paiement non reçu sur mon compte..."
+              />
+              <span className="text-[10px] text-slate-400">
+                {disputeMotif.trim().length}/300 caractères
+              </span>
             </div>
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setPayTarget(null)} className="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl cursor-pointer">
+              <button
+                disabled={busy}
+                onClick={() => setDisputeTarget(null)}
+                className="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+              >
                 Annuler
               </button>
-              <button disabled={busy} onClick={confirmPay} className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50">
-                Enregistrer le règlement
+              <button
+                disabled={busy || disputeMotif.trim().length < 3}
+                onClick={submitPaymentDispute}
+                className="px-4 py-2 bg-rose-600 text-white text-xs font-bold rounded-xl cursor-pointer disabled:opacity-50"
+              >
+                Confirmer la contestation
               </button>
             </div>
           </div>

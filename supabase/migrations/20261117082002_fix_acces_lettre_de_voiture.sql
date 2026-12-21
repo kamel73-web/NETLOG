@@ -1,9 +1,3 @@
--- À placer dans supabase/migrations/20261116_fix_acces_lettre_de_voiture.sql
--- Appliquée et testée sur le STAGING le 16/11/2026. NON appliquée en production.
-
--- Faille : quand la mission n'a pas encore de chauffeur (chauffeur_id NULL), la condition de refus de
--- get_ldv_payload valait NULL au lieu de vrai, donc la garde ne se déclenchait pas : tout utilisateur connecté
--- pouvait lire la lettre de voiture de n'importe quelle mission. Comparaisons rendues NULL-safe.
 create or replace function public.get_ldv_payload(p_mission_id bigint)
  returns jsonb
  language plpgsql
@@ -55,6 +49,4 @@ begin
 end;
 $function$;
 
--- Le constructeur interne n'a aucune vérification d'identité : il ne doit être appelé que par
--- get_ldv_payload et trg_missions_freeze_ldv (fonctions SECURITY DEFINER propriétaires).
-revoke all on function public._build_ldv_payload(bigint) from public, anon, authenticated;
+revoke all on function public._build_ldv_payload(bigint) from public, anon, authenticated;;

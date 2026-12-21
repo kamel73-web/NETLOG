@@ -1,13 +1,3 @@
--- 20261127_controle_facture_paiement.sql
--- Contrôle des factures par le donneur d'ordre (mission par mission) et circuit de paiement :
---   le donneur d'ordre DÉCLARE le paiement de la facture entière, le transporteur abonné le CONFIRME ou le CONTESTE.
--- Un écart sur une mission bloque le paiement : le transporteur annule la facture et la réémet.
--- Pas de paiement partiel. Idempotent. À appliquer D'ABORD sur le STAGING.
--- Le statut « payee » de la facture reste le statut final ; « paiement déclaré » = colonnes paiement_declare_*.
-
-begin;
-
--- 1) Contrôle par ligne (une ligne = une mission facturée)
 alter table public.invoice_lines
   add column if not exists controle text not null default 'a_controler',
   add column if not exists controle_note text,
@@ -21,7 +11,6 @@ alter table public.invoice_lines drop constraint if exists invoice_lines_ecart_n
 alter table public.invoice_lines add constraint invoice_lines_ecart_note_check
   check (controle <> 'ecart' or char_length(btrim(coalesce(controle_note, ''))) >= 3);
 
--- 2) Contrôle global et paiement déclaré, au niveau de la facture
 alter table public.invoices
   add column if not exists controle_statut text not null default 'a_controler',
   add column if not exists paiement_declare_at timestamptz,
@@ -40,7 +29,6 @@ alter table public.invoices drop constraint if exists invoices_paiement_declare_
 alter table public.invoices add constraint invoices_paiement_declare_mode_check
   check (paiement_declare_mode is null or paiement_declare_mode in ('especes', 'cheque', 'virement', 'traite'));
 
--- 3) Recalcul du contrôle global (interne, non appelable par les clients)
 create or replace function public._refresh_invoice_controle(p_invoice_id bigint)
 returns void
 language plpgsql
@@ -63,7 +51,6 @@ end;
 $$;
 revoke all on function public._refresh_invoice_controle(bigint) from public, anon, authenticated;
 
--- 4) Vue de contrôle : facture + missions facturées + réserves (donneur d'ordre, transporteur, administrateur)
 create or replace function public.invoice_control_view(p_invoice_id bigint)
 returns jsonb
 language plpgsql
@@ -95,7 +82,6 @@ begin
 end;
 $$;
 
--- 5) Le donneur d'ordre contrôle les missions de la facture : conforme ou écart (motif obligatoire)
 create or replace function public.control_invoice_lines(p_invoice_id bigint, p_lines jsonb)
 returns jsonb
 language plpgsql
@@ -158,7 +144,6 @@ begin
 end;
 $$;
 
--- 6) Le donneur d'ordre déclare le règlement de la facture entière
 create or replace function public.declare_invoice_payment(
   p_invoice_id bigint, p_mode text, p_reference text default null, p_paid_on date default current_date)
 returns public.invoices
@@ -202,7 +187,6 @@ begin
 end;
 $$;
 
--- 7) Le transporteur confirme la réception du paiement : la facture devient « payée »
 create or replace function public.confirm_invoice_payment(p_invoice_id bigint)
 returns public.invoices
 language plpgsql
@@ -234,7 +218,6 @@ begin
 end;
 $$;
 
--- 8) Le transporteur conteste le paiement déclaré (motif obligatoire) : la facture redevient « à payer »
 create or replace function public.dispute_invoice_payment(p_invoice_id bigint, p_motif text)
 returns public.invoices
 language plpgsql
@@ -269,7 +252,6 @@ begin
 end;
 $$;
 
--- 9) Le transporteur annule sa propre facture (avant tout paiement déclaré) pour la rééditer après un écart
 create or replace function public.cancel_my_invoice(p_invoice_id bigint, p_motif text)
 returns public.invoices
 language plpgsql
@@ -299,7 +281,6 @@ begin
 end;
 $$;
 
--- 10) Suivi mission par mission pour le donneur d'ordre (statut dérivé de la facture)
 create or replace function public.do_missions_payables()
 returns table(
   mission_id bigint, offer_id bigint, date_livraison date, designation text, transporteur_nom text,
@@ -331,11 +312,10 @@ as $$
     left join public.wilayas wa on wa.code = o.wilaya_arrivee
     left join public.invoice_lines l on l.mission_id = m.id and l.active
     left join public.invoices i on i.id = l.invoice_id
-   where o.donneur_ordre_id = auth.uid() and m.status = 'cloturee'
+   where o.donneur_ordre_id = auth.uid() and m.status = 'cloturee' and not m.is_own_fleet
    order by m.id desc;
 $$;
 
--- 11) Droits : connectés seulement
 revoke all on function public.invoice_control_view(bigint) from public, anon;
 revoke all on function public.control_invoice_lines(bigint, jsonb) from public, anon;
 revoke all on function public.declare_invoice_payment(bigint, text, text, date) from public, anon;
@@ -349,8 +329,4 @@ grant execute on function public.declare_invoice_payment(bigint, text, text, dat
 grant execute on function public.confirm_invoice_payment(bigint) to authenticated, service_role;
 grant execute on function public.dispute_invoice_payment(bigint, text) to authenticated, service_role;
 grant execute on function public.cancel_my_invoice(bigint, text) to authenticated, service_role;
-grant execute on function public.do_missions_payables() to authenticated, service_role;
-
-commit;
-
-notify pgrst, 'reload schema';
+grant execute on function public.do_missions_payables() to authenticated, service_role;;
