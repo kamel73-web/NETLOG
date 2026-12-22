@@ -3228,7 +3228,7 @@ export default function App() {
              PORTAIL DE CONNEXION / INSCRIPTION UNIQUE DE NETLOG – BOURSE DE FRET
              ========================================================================= */
           <div
-            className="max-w-4xl mx-auto my-2 md:my-8 bg-white rounded-3xl border border-slate-100 shadow-xl overflow-hidden font-sans"
+            className="max-w-4xl mx-auto my-2 md:my-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden font-sans"
             id="netlog-auth-portail"
           >
             <div
@@ -4571,7 +4571,7 @@ export default function App() {
                 )}
 
                 {/* Zone 2 — Barre de filtre rapide (fond blanc, ombre légère, sticky sous l'en-tête de 56px) */}
-                <div className="sticky top-[56px] z-30 bg-white border border-[#E5E7EB] rounded-[12px] shadow-[0_4px_10px_rgba(0,0,0,0.04)] p-4 space-y-3 mb-6">
+                <div className="sticky top-[56px] z-30 bg-white dark:bg-slate-900 border border-[#E5E7EB] dark:border-slate-800 rounded-[12px] shadow-[0_4px_10px_rgba(0,0,0,0.04)] p-4 space-y-3 mb-6 transition-colors">
                   {/* Ligne 1 : Wilayas */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                     <div className="relative">
@@ -4859,7 +4859,7 @@ export default function App() {
                             <div
                               key={offre.id}
                               onClick={() => setSelectedDetailOffre(offre)}
-                              className="card p-5 flex flex-col justify-between hover:shadow-lg hover:border-[#1D9E75]/30 cursor-pointer transition-all bg-white border border-gray-100 group"
+                              className="card p-5 flex flex-col justify-between hover:shadow-lg hover:border-[#1D9E75]/30 cursor-pointer transition-all bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 group"
                             >
                               <div>
                                 {/* Ligne badges */}
@@ -4884,7 +4884,7 @@ export default function App() {
                                 </div>
 
                                 {/* Trajet: Gros et gras */}
-                                <div className="py-2.5 px-3 bg-slate-50 group-hover:bg-emerald-50/20 rounded-xl mb-4 border border-dashed border-slate-100 flex items-center justify-between transition-colors">
+                                <div className="py-2.5 px-3 bg-slate-50 dark:bg-slate-800/70 group-hover:bg-emerald-50/20 rounded-xl mb-4 border border-dashed border-slate-100 dark:border-slate-700 flex items-center justify-between transition-colors">
                                   <div className="font-black text-sm text-[#085041] flex items-center gap-1.5">
                                     <span className="text-xs">📍</span>{" "}
                                     {translateCity(
@@ -8470,7 +8470,7 @@ export default function App() {
       </footer>
 
       {/* 64PX FIXED BOTTOM NAVIGATION BAR - PERSISTENT BAR COMPLYING WITH STYLES AND BRAND */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 h-[64px] bg-white border-t border-[#E5E7EB] flex items-center justify-around px-2 z-40 select-none shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 h-[64px] bg-white dark:bg-slate-900 border-t border-[#E5E7EB] dark:border-slate-800 flex items-center justify-around px-2 z-40 select-none shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
         {/* Item 1: Accueil */}
         <button
           id="nav-tab-accueil"
