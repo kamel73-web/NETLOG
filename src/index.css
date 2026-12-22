@@ -474,3 +474,106 @@ html:not(.dark) textarea {
 .dark [class*="border-[#E5E7EB]"] {
   border-color: #334155 !important;
 }
+
+
+/* Contraste des boutons et de la section Diffusion des offres en Mode Sombre */
+.dark button.bg-white,
+.dark a.bg-white {
+  background-color: #1e293b !important;
+  color: #34d399 !important;
+  border: 1px solid #34d399 !important;
+}
+
+.dark button.bg-white:hover,
+.dark a.bg-white:hover {
+  background-color: #064e3b !important;
+  color: #ffffff !important;
+}
+
+/* Badges clairs en Mode Sombre */
+.dark .bg-emerald-50,
+.dark [class*="bg-[#E1F5EE]"] {
+  background-color: rgba(6, 78, 59, 0.55) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+.dark .bg-amber-50,
+.dark .bg-orange-50 {
+  background-color: rgba(120, 53, 15, 0.45) !important;
+  color: #fcd34d !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+
+.dark .bg-blue-50 {
+  background-color: rgba(30, 58, 138, 0.45) !important;
+  color: #93c5fd !important;
+  border-color: rgba(96, 165, 250, 0.35) !important;
+}
+
+/* Boutons désactivés et boutons du formulaire de publication */
+.dark button:disabled,
+.dark .bg-slate-300 {
+  background-color: #334155 !important;
+  color: #94a3b8 !important;
+  border: 1px solid #475569 !important;
+  opacity: 0.85 !important;
+}
+
+/* Cartes de sélection "Diffusion des offres" (OfferAudienceSelector) */
+.dark [role="radiogroup"] button,
+.dark [role="radio"] {
+  background-color: #1e293b !important;
+  border-color: #475569 !important;
+  color: #f8fafc !important;
+}
+
+.dark [role="radiogroup"] button[aria-checked="true"],
+.dark [role="radio"][aria-checked="true"] {
+  background-color: rgba(6, 78, 59, 0.65) !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+
+/* Contraste des bandeaux d’alerte (factures en retard, avertissements) en Mode Sombre */
+.dark .bg-yellow-50,
+.dark .bg-yellow-100,
+.dark .bg-amber-100,
+.dark [class*="bg-amber-50"],
+.dark [class*="bg-yellow-50"] {
+  background-color: rgba(120, 53, 15, 0.55) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #fef3c7 !important;
+}
+
+.dark .text-amber-950,
+.dark .text-amber-900,
+.dark .text-amber-800,
+.dark .text-amber-700,
+.dark .text-yellow-950,
+.dark .text-yellow-900,
+.dark .text-yellow-800,
+.dark .text-yellow-700 {
+  color: #fde68a !important;
+}
+
+.dark .bg-rose-50,
+.dark .bg-rose-100,
+.dark .bg-red-50,
+.dark .bg-red-100 {
+  background-color: rgba(136, 19, 55, 0.45) !important;
+  border-color: rgba(251, 113, 133, 0.4) !important;
+  color: #ffe4e6 !important;
+}
+
+.dark .text-rose-950,
+.dark .text-rose-900,
+.dark .text-rose-850,
+.dark .text-rose-800,
+.dark .text-rose-700,
+.dark .text-red-900,
+.dark .text-red-800,
+.dark .text-red-700 {
+  color: #fecdd3 !important;
+}
