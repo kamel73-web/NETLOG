@@ -10,6 +10,8 @@ export function NetlogLogo({ className = "h-10 w-auto", lightText = false }: Net
 
   return (
     <svg
+      direction="ltr"
+      style={{ direction: "ltr" }}
       xmlns="http://w3.org"
       viewBox="0 0 380 96"
       fill="none"
@@ -60,6 +62,8 @@ export function NetlogLogo({ className = "h-10 w-auto", lightText = false }: Net
       </g>
 
       <text
+        direction="ltr"
+        textAnchor="start"
         x="138"
         y="62"
         fill={lightText ? "#FFFFFF" : "#0F172A"}
