@@ -5080,6 +5080,8 @@ export default function App() {
             {currentTab === "transporteur" &&
               currentUser?.profil === ProfileType.Transporteur && (
                 <TransporteurDashboard
+                  darkMode={darkMode}
+                  setDarkMode={setDarkMode}
                   currentUser={currentUser}
                   setCurrentUser={setCurrentUser}
                   lang={lang}

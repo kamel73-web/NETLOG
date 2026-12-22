@@ -20,6 +20,8 @@ import {
   DollarSign,
   AlertTriangle,
   Plus,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   MoyenType,
@@ -241,7 +243,9 @@ export default function TransporteurDashboard({
     bache: true,
     sangles: true,
     palettes: false,
-  });
+    darkMode,
+  setDarkMode,
+});
   const [formInsDate, setFormInsDate] = useState("2026-12-31");
   const [formTechDate, setFormTechDate] = useState("2026-11-30");
   const [formStatus, setFormStatus] = useState<
@@ -580,6 +584,19 @@ export default function TransporteurDashboard({
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-end">
+            {setDarkMode && (
+              <button
+                type="button"
+                onClick={() => setDarkMode((prev: boolean) => !prev)}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-amber-400 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer transition-all"
+                title={darkMode ? "Mode Clair" : "Mode Sombre"}
+              >
+                {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+                <span>{darkMode ? (lang === "ar" ? "وضع نهاري" : "Mode Clair") : (lang === "ar" ? "وضع ليلي" : "Mode Sombre")}</span>
+              </button>
+            )}
+</div>
       {/* ======================================================================
           TABLEAU DE BORD HEADER
           ====================================================================== */}
