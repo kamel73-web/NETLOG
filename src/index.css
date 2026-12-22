@@ -415,3 +415,62 @@ html:not(.dark) textarea {
   background-color: #ffffff;
   color: #0f172a;
 }
+
+
+/* Amélioration du contraste des textes en Mode Sombre */
+.dark .text-slate-950,
+.dark .text-slate-900,
+.dark .text-slate-850,
+.dark .text-slate-800,
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark [class*="text-[#1A1A2E]"],
+.dark [class*="text-[#1a1a2e]"] {
+  color: #f8fafc !important;
+}
+
+.dark .text-slate-700,
+.dark .text-slate-650,
+.dark .text-slate-600,
+.dark .text-gray-700,
+.dark .text-gray-600 {
+  color: #cbd5e1 !important;
+}
+
+.dark .text-slate-500,
+.dark .text-slate-450,
+.dark .text-slate-400,
+.dark .text-gray-500,
+.dark .text-gray-400,
+.dark [class*="text-[#6B7280]"] {
+  color: #94a3b8 !important;
+}
+
+.dark [class*="text-[#085041]"] {
+  color: #34d399 !important;
+}
+
+/* Adaptation des fonds clairs résiduels en Mode Sombre */
+.dark .bg-white {
+  background-color: #0f172a !important;
+}
+
+.dark .bg-slate-50,
+.dark .bg-gray-50,
+.dark [class*="bg-[#F7F8FA]"],
+.dark [class*="bg-[#F3F5F8]"] {
+  background-color: #1e293b !important;
+}
+
+.dark .bg-slate-100,
+.dark .bg-gray-100 {
+  background-color: #334155 !important;
+}
+
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark [class*="border-[#E5E7EB]"] {
+  border-color: #334155 !important;
+}
