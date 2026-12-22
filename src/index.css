@@ -577,3 +577,27 @@ html:not(.dark) textarea {
 .dark .text-red-700 {
   color: #fecdd3 !important;
 }
+
+
+/* Contraste des cartes de sélection de profil (Inscription / Création de compte) en Mode Sombre */
+.dark [class*="bg-slate-50/"],
+.dark [class*="bg-gray-50/"] {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+.dark [class*="bg-[#E1F5EE]/"] {
+  background-color: rgba(6, 78, 59, 0.55) !important;
+  border-color: #10b981 !important;
+  color: #ffffff !important;
+}
+
+.dark #netlog-auth-portail .text-slate-850,
+.dark #netlog-auth-portail strong {
+  color: #f8fafc !important;
+}
+
+.dark #netlog-auth-portail span.text-slate-500 {
+  color: #cbd5e1 !important;
+}
