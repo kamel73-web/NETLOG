@@ -2693,7 +2693,7 @@ export default function App() {
       </div>
 
       {/* 1. Sidebar desktop / en-tête mobile */}
-      <header className="h-[56px] border-b border-[#E5E7EB] bg-white sticky top-0 z-40 shadow-xs flex items-center justify-between px-2 sm:px-6 lg:px-8 md:fixed md:inset-y-0 md:left-0 md:z-40 md:h-screen md:w-64 md:flex-col md:items-stretch md:justify-start md:border-b-0 md:border-r md:px-4 md:py-6 md:shadow-none">
+      <header className="h-[56px] border-b border-[#E5E7EB] dark:border-slate-800 bg-white dark:bg-slate-900 sticky top-0 z-40 shadow-xs flex items-center justify-between px-2 sm:px-6 lg:px-8 md:fixed md:inset-y-0 md:left-0 md:z-40 md:h-screen md:w-64 md:flex-col md:items-stretch md:justify-start md:border-b-0 md:border-r md:px-4 md:py-6 md:shadow-none transition-colors duration-300">
         {/* Gauche: Logo Officiel */}
         <div
           className="flex items-center gap-1.5 cursor-pointer md:mb-8 md:flex-col md:items-start md:gap-1"
@@ -2713,7 +2713,7 @@ export default function App() {
               triggerSystemLog("Bourse de fret ouverte", "info");
             }}
             className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
-              currentTab === "accueil" ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+              currentTab === "accueil" ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400" : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#047857] dark:hover:text-emerald-400"
             }`}
           >
             <Home className="h-5 w-5 shrink-0" />
@@ -2726,7 +2726,7 @@ export default function App() {
               triggerSystemLog("Carte live de l'Algérie ouverte", "info");
             }}
             className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
-              currentTab === "carte" ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+              currentTab === "carte" ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400" : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#047857] dark:hover:text-emerald-400"
             }`}
           >
             <Map className="h-5 w-5 shrink-0" />
@@ -2739,7 +2739,7 @@ export default function App() {
               triggerSystemLog("Formulaire de publication ouvert", "info");
             }}
             className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
-              currentTab === "publier" ? "bg-emerald-50 text-[#D85A30]" : "text-slate-600 hover:bg-slate-50 hover:text-[#D85A30]"
+              currentTab === "publier" ? "bg-emerald-50 dark:bg-orange-950/50 text-[#D85A30] dark:text-orange-400" : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#D85A30] dark:hover:text-orange-400"
             }`}
           >
             <PlusCircle className="h-5 w-5 shrink-0" />
@@ -2767,7 +2767,7 @@ export default function App() {
             }}
             className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
               currentTab === "donneur" || currentTab === "transporteur" || currentTab === "commercial" || currentTab === "admin" || currentTab === "login_portal"
-                ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+                ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400" : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#047857] dark:hover:text-emerald-400"
             }`}
           >
             <FolderOpen className="h-5 w-5 shrink-0" />
@@ -2780,7 +2780,7 @@ export default function App() {
               triggerSystemLog("Options de démonstration", "info");
             }}
             className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
-              currentTab === "menu" ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+              currentTab === "menu" ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#047857] dark:text-emerald-400" : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#047857] dark:hover:text-emerald-400"
             }`}
           >
             <Menu className="h-5 w-5 shrink-0" />
