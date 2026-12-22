@@ -160,7 +160,7 @@ export default function FleetChip({ currentUser, triggerSystemLog }: { currentUs
         title="Ma flotte propre : camions et chauffeurs"
         className="px-2.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
       >
-        🚛 <span>Ma flotte{access && access.autorise ? ` (${access.actifs})` : ""}</span>
+        🚛 <span className="hidden sm:inline">Ma flotte{access && access.autorise ? ` (${access.actifs})` : ""}</span>
       </button>
 
       {open && (

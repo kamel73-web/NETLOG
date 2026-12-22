@@ -27,7 +27,7 @@ const dmy = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
 const inputCls =
   "w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#1D9E75] bg-white text-slate-900";
 
-export default function AffiliationChip({ currentUser, triggerSystemLog }: { currentUser: any; triggerSystemLog: Log }) {
+export default function AffiliationChip({ currentUser, triggerSystemLog, onAlert }: { currentUser: any; triggerSystemLog: Log; onAlert?: (v: boolean) => void }) {
   const logRef = useRef<Log>(triggerSystemLog);
   logRef.current = triggerSystemLog;
   const isOwner =
@@ -64,6 +64,12 @@ export default function AffiliationChip({ currentUser, triggerSystemLog }: { cur
   useEffect(() => {
     if (open) void refresh();
   }, [open]);
+
+  const needsAnswer = eligible && isCarrier && invitations.some((i) => i.statut === "en_attente");
+  useEffect(() => {
+    onAlert?.(needsAnswer);
+    return () => onAlert?.(false);
+  }, [needsAnswer, onAlert]);
 
   if (!eligible) return null;
 

@@ -55,12 +55,16 @@ type Props = {
   invoices: Invoice[];
   loading: boolean;
   onRefresh: () => Promise<void>;
+  mois?: string; // "AAAA-MM" : n'affiche que les factures émises ce mois-là
+  onClearMois?: () => void;
 };
 
 export default function DonneurFactures({
   invoices,
   loading,
   onRefresh,
+  mois,
+  onClearMois,
 }: Props) {
   const [filter, setFilter] = useState<Filter>("toutes");
   const [view, setView] = useState<Invoice | null>(null);
@@ -93,6 +97,7 @@ export default function DonneurFactures({
 
   const shown = invoices.filter((i) => {
     const tone = invoiceDisplayStatus(i).tone;
+    if (mois && (i.status === "annulee" || i.date_emission.slice(0, 7) !== mois)) return false;
     if (filter === "attente") return tone === "pending";
     if (filter === "retard") return tone === "late";
     if (filter === "payees") return tone === "paid";
@@ -256,6 +261,16 @@ export default function DonneurFactures({
           </span>
         </div>
       </div>
+
+      {mois && (
+        <button
+          type="button"
+          onClick={onClearMois}
+          className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold cursor-pointer"
+        >
+          Factures du mois en cours · Tout afficher ×
+        </button>
+      )}
 
       <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit text-xs font-bold">
         {FILTERS.map((f) => (

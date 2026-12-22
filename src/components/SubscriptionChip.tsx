@@ -43,7 +43,7 @@ const inputCls =
   "w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#1D9E75] bg-white text-slate-900";
 const labelCls = "text-[10px] uppercase font-bold text-slate-500 block mb-1";
 
-export default function SubscriptionChip({ currentUser, triggerSystemLog }: { currentUser: any; triggerSystemLog: Log }) {
+export default function SubscriptionChip({ currentUser, triggerSystemLog, onAlert }: { currentUser: any; triggerSystemLog: Log; onAlert?: (v: boolean) => void }) {
   const logRef = useRef<Log>(triggerSystemLog);
   logRef.current = triggerSystemLog;
   const eligible = ELIGIBLE.includes(currentUser?.profil) && currentUser?.status === "valide";
@@ -95,6 +95,13 @@ export default function SubscriptionChip({ currentUser, triggerSystemLog }: { cu
   useEffect(() => {
     if (open) void refreshAll();
   }, [open]);
+
+  const expiring =
+    eligible && loaded && (!sub || !sub.actif || (!!sub.fin && new Date(sub.fin).getTime() - Date.now() <= 7 * 86400000));
+  useEffect(() => {
+    onAlert?.(expiring);
+    return () => onAlert?.(false);
+  }, [expiring, onAlert]);
 
   if (!eligible) return null;
 

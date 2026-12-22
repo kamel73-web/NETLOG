@@ -124,7 +124,7 @@ export default function WalletChip({ currentUser, triggerSystemLog }: { currentU
           low ? "border-amber-300 bg-amber-50 text-amber-800" : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
         }`}
       >
-        💼 <span className="font-mono">{wallet ? money(wallet.disponible) : "…"} DA</span>
+        <span className="hidden sm:inline">💼</span> <span className="font-mono">{wallet ? money(wallet.disponible) : "…"} DA</span>
       </button>
 
       {open && (

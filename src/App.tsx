@@ -193,6 +193,27 @@ const getPasswordStrength = (pwd: string) => {
 
 export default function App() {
   // --- LANG STATE ---
+  // Menu profil de l'en-tête
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [affAlert, setAffAlert] = useState(false);
+  const [subAlert, setSubAlert] = useState(false);
+  const profileMenuRef = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showProfileMenu) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!profileMenuRef.current?.contains(e.target as Node)) setShowProfileMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      // Ne pas fermer le menu tant qu'une fenêtre ouverte depuis le menu est affichée
+      if (e.key === "Escape" && !profileMenuRef.current?.querySelector(".fixed")) setShowProfileMenu(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [showProfileMenu]);
   const [lang, setLang] = useState<LangType>(() => {
     const stored = localStorage.getItem("netlog_lang");
     return (stored === "fr" || stored === "ar" ? stored : "fr") as LangType;
@@ -2597,7 +2618,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] dark:bg-slate-950 flex flex-col text-[#1A1A2E] dark:text-slate-100 pb-[80px] transition-colors duration-300">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-slate-950 flex flex-col text-[#1A1A2E] dark:text-slate-100 pb-[80px] md:pb-0 transition-colors duration-300">
       {/* Offline Alert Banner */}
       {!isOnline && (
         <div className="bg-rose-600 text-white text-[10.5px] font-black uppercase tracking-wider text-center py-2.5 px-4 shrink-0 shadow-sm animate-pulse z-50">
@@ -2611,7 +2632,7 @@ export default function App() {
       {/* FLOATING TOASTS NOTIFICATION PANEL */}
       <div
         style={{ zIndex: 10000 }}
-        className="fixed bottom-20 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2.5 pointer-events-none"
+        className="fixed bottom-20 md:bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2.5 pointer-events-none"
       >
         {toasts.map((t) => {
           let styleObj = {
@@ -2673,14 +2694,14 @@ export default function App() {
       </div>
 
       {/* 1. EN-TÊTE FIXE EN HAUT de 56px */}
-      <header className="h-[56px] border-b border-[#E5E7EB] bg-white sticky top-0 z-40 shadow-xs flex items-center justify-between px-4 sm:px-6 lg:px-8">
+      <header className="h-[56px] border-b border-[#E5E7EB] bg-white sticky top-0 z-40 shadow-xs flex items-center justify-between px-2 sm:px-6 lg:px-8">
         {/* Gauche: Logo Officiel */}
         <div
           className="flex items-center gap-1.5 cursor-pointer"
           onClick={() => setCurrentTab("accueil")}
         >
           <span className="text-lg font-black tracking-tight text-[#1D9E75] flex items-center gap-1">
-            <span className="text-xl">🚛</span> NETLOG
+            <span className="hidden sm:inline text-xl">🚛</span> NETLOG
           </span>
           <span className="text-[10px] text-[#6B7280] ml-1 pt-1.5 uppercase font-bold tracking-widest hidden xs:inline">
             Bourse de Fret
@@ -2688,7 +2709,7 @@ export default function App() {
         </div>
 
         {/* Droite: Actions Authentification ou Profil connecté */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           {/* Global Search Button 🔍 */}
           <button
             onClick={() => setGlobalSearchOpen(!globalSearchOpen)}
@@ -2727,29 +2748,22 @@ export default function App() {
               de se connecter à n'importe quel compte de la plateforme
               (y compris Admin) sans authentification. */}
 
+          {/* Visiteur sur ordinateur : la barre du bas est masquée, la carte reste accessible */}
+          {!currentUser && guestMode && (
+            <button
+              onClick={() => setCurrentTab("carte")}
+              className="hidden md:inline text-xs font-bold text-slate-600 hover:text-[#085041] cursor-pointer"
+            >
+              {lang === "ar" ? "الخريطة" : "Carte"}
+            </button>
+          )}
+
           {/* Connected state indicators */}
           {currentUser ? (
-            <div className="flex items-center gap-2.5">
-              <AffiliationChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
+            <div className="flex items-center gap-1.5 sm:gap-2.5">
               <FleetChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
-              <SubscriptionChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
               <WalletChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
-              {/* Cloche de notifications */}
-              <div
-                className="relative cursor-pointer p-1.5 hover:bg-slate-100 rounded-full transition-colors"
-                onClick={() => {
-                  const label =
-                    currentUser.status === "en_attente"
-                      ? "Compte en attente de vérification KYC administrative."
-                      : `Connecté en tant que ${currentUser.prenom} - Bienvenue sur NETLOG!`;
-                  triggerSystemLog(label, "info");
-                }}
-              >
-                <span className="text-md">🔔</span>
-                <span className="absolute top-1 right-1 w-2 h-2 bg-[#D85A30] rounded-full ring-2 ring-white"></span>
-              </div>
 
-              {/* Dynamic Color Avatar based on role */}
               {(() => {
                 let colorBg =
                   "bg-blue-100 text-[#0C447C] font-black border border-blue-200";
@@ -2772,52 +2786,83 @@ export default function App() {
                   label = "ADM";
                 }
 
+                const spaces: Record<string, any> = {
+                  [ProfileType.DonneurOrdre]: "donneur",
+                  [ProfileType.Commissionnaire]: "donneur",
+                  [ProfileType.Transporteur]: "transporteur",
+                  [ProfileType.Chauffeur]: "chauffeur",
+                  [ProfileType.Commercial]: "commercial",
+                  [ProfileType.Admin]: "admin",
+                };
+                const go = (tab: any) => {
+                  setCurrentTab(tab);
+                  setShowProfileMenu(false);
+                };
+                const itemCls =
+                  "w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer";
+                // Les composants restent montés (menu seulement masqué) pour garder leurs alertes et leurs fenêtres
+                const chipCls = "[&>button]:w-full [&>button]:justify-start [&>button]:py-2";
+
                 return (
-                  <div className="flex items-center gap-2 border-l pl-2.5">
+                  <div className="relative border-l pl-1.5 sm:pl-2.5" ref={profileMenuRef}>
                     <button
-                      onClick={() => {
-                        if (currentUser.profil === ProfileType.DonneurOrdre || currentUser.profil === ProfileType.Commissionnaire) {
-                          setCurrentTab("donneur");
-                        } else if (
-                          currentUser.profil === ProfileType.Transporteur
-                        ) {
-                          setCurrentTab("transporteur");
-                        } else if (
-                          currentUser.profil === ProfileType.Chauffeur
-                        ) {
-                          setCurrentTab("chauffeur");
-                        } else if (
-                          currentUser.profil === ProfileType.Commercial
-                        ) {
-                          setCurrentTab("commercial");
-                        } else if (currentUser.profil === ProfileType.Admin) {
-                          setCurrentTab("admin");
-                        }
-                      }}
-                      className={`w-8 h-8 rounded-full ${colorBg} font-extrabold text-xs transition-shadow flex items-center justify-center cursor-pointer shadow-inner uppercase tracking-wider hover:ring-2 hover:ring-offset-2 hover:ring-[#1D9E75]`}
-                      title={`Statut: ${currentUser.status || "valide"}`}
+                      type="button"
+                      id="header-profile-menu-btn"
+                      onClick={() => setShowProfileMenu((v) => !v)}
+                      aria-haspopup="true"
+                      aria-expanded={showProfileMenu}
+                      title={`Mon profil (statut : ${currentUser.status || "valide"})`}
+                      className="flex items-center gap-2 cursor-pointer"
                     >
-                      {currentUser.nom.substring(0, 1)}
-                      {currentUser.prenom.substring(0, 1)}
+                      <span className={`relative w-8 h-8 rounded-full ${colorBg} text-xs flex items-center justify-center uppercase tracking-wider`}>
+                        {currentUser.nom.substring(0, 1)}
+                        {currentUser.prenom.substring(0, 1)}
+                        {(affAlert || subAlert) && (
+                          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white" />
+                        )}
+                      </span>
+                      <span className="hidden md:flex flex-col items-start leading-none">
+                        <span className="text-[11px] font-extrabold text-[#1A1A2E]">
+                          {currentUser.prenom} {currentUser.nom.substring(0, 1)}.
+                        </span>
+                        <span className="text-[9px] font-black uppercase text-slate-400 mt-0.5 tracking-wider">{label}</span>
+                      </span>
                     </button>
 
-                    <div className="flex flex-col items-start leading-none">
-                      <span className="text-[11px] font-extrabold text-[#1A1A2E]">
-                        {currentUser.prenom} {currentUser.nom.substring(0, 1)}.
-                      </span>
-                      <span className="text-[9px] font-black uppercase text-slate-400 mt-0.5 tracking-wider flex items-center gap-1">
-                        <span>{label}</span>
-                        <span className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse"></span>
-                      </span>
+                    <div
+                      className={`${showProfileMenu ? "" : "hidden"} absolute right-0 top-full mt-3 w-64 bg-white border border-[#E5E7EB] rounded-2xl shadow-lg p-2 space-y-1 z-50`}
+                    >
+                      {spaces[currentUser.profil] && (
+                        <button type="button" className={itemCls} onClick={() => go(spaces[currentUser.profil])}>
+                          {lang === "ar" ? "فضائي" : "Mon espace"}
+                        </button>
+                      )}
+                      <div className={chipCls}>
+                        <AffiliationChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} onAlert={setAffAlert} />
+                      </div>
+                      <div className={chipCls}>
+                        <SubscriptionChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} onAlert={setSubAlert} />
+                      </div>
+                      <div className="hidden md:block">
+                        <button type="button" className={itemCls} onClick={() => go("carte")}>
+                          {lang === "ar" ? "الخريطة" : "Carte"}
+                        </button>
+                        <button type="button" className={itemCls} onClick={() => go("menu")}>
+                          {lang === "ar" ? "خيارات أخرى" : "Plus d'options"}
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          void handleLogout();
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border-t border-slate-100 cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        {lang === "ar" ? "تسجيل الخروج" : "Se déconnecter"}
+                      </button>
                     </div>
-
-                    <button
-                      onClick={handleLogout}
-                      className="ml-1.5 p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 cursor-pointer"
-                      title="Se déconnecter"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 );
               })()}
@@ -2829,7 +2874,7 @@ export default function App() {
                   setShowPassword(false);
                   setShowLoginModal(true);
                 }}
-                className="border border-[#1D9E75] text-[#1D9E75] hover:bg-[#E1F5EE] transition-all rounded-lg px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer"
+                className="border border-[#1D9E75] text-[#1D9E75] hover:bg-[#E1F5EE] transition-all rounded-lg px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs whitespace-nowrap font-bold uppercase tracking-wider cursor-pointer"
               >
                 Connexion
               </button>
@@ -2838,7 +2883,7 @@ export default function App() {
                   setRegStep(1);
                   setShowRegisterModal(true);
                 }}
-                className="bg-[#1D9E75] text-white hover:bg-[#085041] transition-all rounded-lg px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer shadow-sm"
+                className="bg-[#1D9E75] text-white hover:bg-[#085041] transition-all rounded-lg px-2 sm:px-3.5 py-1.5 text-[10px] sm:text-xs whitespace-nowrap font-bold uppercase tracking-wider cursor-pointer shadow-sm"
               >
                 S'inscrire
               </button>
@@ -3113,7 +3158,6 @@ export default function App() {
             >
               {/* Colonne d'introduction (Masquée sur petit mobile pour préserver mobile-first épuré) */}
               <div className="md:col-span-5 bg-[#085041] p-6 text-white flex flex-col justify-between relative overflow-hidden">
-                <div className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full bg-[#1D9E75] opacity-20"></div>
 
                 <div className="relative z-10 space-y-4">
                   <span className="text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 px-2 text-center py-1 rounded-full border border-emerald-400/20">
@@ -3122,7 +3166,7 @@ export default function App() {
                       : "Bourse de Fret Officielle"}
                   </span>
 
-                  <h2 className="text-xl md:text-2xl font-black leading-tight tracking-tight mt-2">
+                  <h2 className="!text-white text-xl md:text-2xl font-black leading-tight tracking-tight mt-2">
                     {lang === "ar"
                       ? "NETLOG – ملتقى نقل الشحن في الجزائر"
                       : "NETLOG – Le carrefour du transport de fret en Algérie"}
@@ -3144,7 +3188,7 @@ export default function App() {
                           ? "إدارة مبسطة لـ KYC"
                           : "Gestion KYC Simplifiée"}
                       </strong>
-                      <span className="text-[10px] text-emerald-100 text-slate-100 font-medium">
+                      <span className="text-[11px] text-emerald-50 font-medium">
                         {lang === "ar"
                           ? "التسجيل عبر التحقق من السجل التجاري (RC) بشكل رسمي."
                           : "Inscription par validation de Registre de Commerce (RC)."}
@@ -3160,7 +3204,7 @@ export default function App() {
                           ? "تأمين شامل للعمليات"
                           : "Sécurisation Totale"}
                       </strong>
-                      <span className="text-[10px] text-emerald-100 text-slate-100 font-medium">
+                      <span className="text-[11px] text-emerald-50 font-medium">
                         {lang === "ar"
                           ? "تأكيد واستلام الشحنة برمز سري فريد OTP."
                           : "Confirmation de décharge par code secret unique."}
@@ -3176,7 +3220,7 @@ export default function App() {
                           ? "بدون عمولات مخفية"
                           : "Zéro Commission Masquée"}
                       </strong>
-                      <span className="text-[10px] text-emerald-100 text-slate-100 font-medium">
+                      <span className="text-[11px] text-emerald-50 font-medium">
                         {lang === "ar"
                           ? "عروض الأسعار والدفع يتم مباشرة وبشفافية بين الأطراف وبلا وسطاء."
                           : "Les cotations se font en toute franchise et en direct."}
@@ -8336,7 +8380,7 @@ export default function App() {
       )}
 
       {/* Footer d'Information Rapide */}
-      <footer className="mt-8 bg-[#1D9E75] text-white flex flex-col sm:flex-row items-center justify-between px-8 py-4 sm:py-3.5 text-[10px] font-bold uppercase tracking-widest shrink-0 gap-4 border-t border-[#157B5B]/30 shadow-md mb-[64px]">
+      <footer className="mt-8 bg-[#1D9E75] text-white flex flex-col sm:flex-row items-center justify-between px-8 py-4 sm:py-3.5 text-[10px] font-bold uppercase tracking-widest shrink-0 gap-4 border-t border-[#157B5B]/30 shadow-md mb-[64px] md:mb-0">
         <div>{t("footerInfo")}</div>
         <div className="flex space-x-6 items-center">
           <span>{t("support")}</span>
@@ -8346,7 +8390,7 @@ export default function App() {
       </footer>
 
       {/* 64PX FIXED BOTTOM NAVIGATION BAR - PERSISTENT BAR COMPLYING WITH STYLES AND BRAND */}
-      <div className="fixed bottom-0 left-0 right-0 h-[64px] bg-white border-t border-[#E5E7EB] flex items-center justify-around px-2 z-40 select-none shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 h-[64px] bg-white border-t border-[#E5E7EB] flex items-center justify-around px-2 z-40 select-none shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
         {/* Item 1: Accueil */}
         <button
           id="nav-tab-accueil"

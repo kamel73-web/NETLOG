@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { 
-  Plus, 
+  Plus, Pencil, Trash2, 
   Trash, 
   Edit, 
   Star, 
@@ -250,7 +250,7 @@ export default function DonneurDashboard({
 
   // States to filter active collections when clicking on dashboard indicator blocks
   const [offreFilterStatus, setOffreFilterStatus] = useState<"tous" | "actifs" | "propositions" | "annulees" | "livrees" | "en_cours">("tous");
-  const [missionFilterStatus, setMissionFilterStatus] = useState<"toutes" | "en_cours" | "livrees">("toutes");
+  const [missionFilterStatus, setMissionFilterStatus] = useState<"toutes" | "en_cours" | "livrees" | "livrees_mois">("toutes");
 
   // Initial stats that we override dynamically or mock
   const doOffres = offres.filter(o => o.donneurId === currentUser?.id);
@@ -267,6 +267,20 @@ export default function DonneurDashboard({
     .filter((f) => f.status !== "annulee" && f.date_emission.slice(0, 7) === new Date().toISOString().slice(0, 7))
     .reduce((sum, f) => sum + f.montant_ttc, 0);
   const localFactures: any[] = [];
+
+  // Même liste pour le chiffre de la carte « Livraisons ce mois » et pour le filtre
+  const moisCourant = new Date().toISOString().slice(0, 7);
+  const offresLivreesCeMois = new Set(
+    missions
+      .filter((m) => m.status === "cloturee" && (m.livraisonConfirmeeAt ?? "").slice(0, 7) === moisCourant)
+      .map((m) => String(m.offreId))
+  );
+  const [facturesDuMois, setFacturesDuMois] = useState(false);
+
+  const showTable = () =>
+    requestAnimationFrame(() =>
+      document.getElementById("do-tableau")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
 
   // Handler for publishing a new offer
   const handlePublishOffre = async (e: React.FormEvent) => {
@@ -719,7 +733,7 @@ export default function DonneurDashboard({
           const total = late.reduce((s, f) => s + f.montant_ttc, 0);
           return (
             <div
-              onClick={() => setActiveSubTab("factures")}
+              onClick={() => { setFacturesDuMois(false); setActiveSubTab("factures"); }}
               className="flex items-center gap-4 p-4 rounded-2xl bg-amber-50 border border-amber-100/80 shadow-xs cursor-pointer hover:bg-amber-100/50 transition duration-150"
             >
               <div className="p-3 bg-amber-500 text-white rounded-xl">
@@ -738,89 +752,104 @@ export default function DonneurDashboard({
 
       {/* 5 INDICATORS METRICS ROW */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div 
+        <button
+          type="button"
           onClick={() => {
             setActiveSubTab("offres");
             setOffreFilterStatus("actifs");
+            showTable();
           }}
-          className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-[#1D9E75]/40 hover:-translate-y-0.5 transition-all duration-200 group"
+          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-[#1D9E75]/40 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour afficher les détails des offres"
           id="kpi-do-offres"
+          aria-pressed={activeSubTab === "offres" && offreFilterStatus === "actifs"}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-[#1D9E75] transition-colors">📋 Offres Actives</span>
           <span className="text-2xl font-black text-slate-800 block mt-2">
             {doOffres.filter((o) => o.status === OffreStatus.Publie).length}
           </span>
           <span className="text-[10px] text-[#1D9E75] font-bold mt-1 underline group-hover:no-underline">Sur la Bourse →</span>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           onClick={() => {
             setActiveSubTab("propositions");
             setSelectedOffreForProps(null);
+            showTable();
           }}
-          className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 group"
+          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour étudier les propositions reçues"
           id="kpi-do-props"
+          aria-pressed={activeSubTab === "propositions"}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-blue-600 transition-colors">📬 Propositions</span>
           <span className="text-2xl font-black text-blue-600 block mt-2">
             {propositions.filter((p) => p.status === "En attente" && doOffres.some((o) => o.id === p.offreId && o.status === OffreStatus.Publie)).length}
           </span>
           <span className="text-[10px] text-blue-500 font-bold mt-1 underline group-hover:no-underline">À étudier →</span>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           onClick={() => {
             setActiveSubTab("missions");
             setMissionFilterStatus("en_cours");
+            showTable();
           }}
-          className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-emerald-300 hover:-translate-y-0.5 transition-all duration-200 group"
+          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-emerald-300 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour suivre vos acheminements en cours"
           id="kpi-do-missions"
+          aria-pressed={activeSubTab === "missions" && missionFilterStatus === "en_cours"}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-emerald-600 transition-colors">🚚 Missions en cours</span>
           <span className="text-2xl font-black text-emerald-600 block mt-2">
             {countMissions}
           </span>
           <span className="text-[10px] text-emerald-500 font-bold mt-1 underline group-hover:no-underline">Acheminements actifs →</span>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           onClick={() => {
             setActiveSubTab("missions");
-            setMissionFilterStatus("livrees");
+            setMissionFilterStatus("livrees_mois");
+            showTable();
           }}
-          className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-gray-300 hover:-translate-y-0.5 transition-all duration-200 group"
+          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-gray-300 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour voir les livraisons validées"
           id="kpi-do-delivs"
+          aria-pressed={activeSubTab === "missions" && missionFilterStatus === "livrees_mois"}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-slate-900 transition-colors">✅ Livraisons ce mois</span>
           <span className="text-2xl font-black text-slate-900 block mt-2">
-            {missions.filter((m) => m.status === "cloturee" && (m.livraisonConfirmeeAt ?? "").slice(0, 7) === new Date().toISOString().slice(0, 7)).length}
+            {doOffres.filter((o) => offresLivreesCeMois.has(String(o.id))).length}
           </span>
           <span className="text-[10px] text-gray-400 font-bold mt-1 underline group-hover:no-underline">Suivi des livraisons →</span>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           onClick={() => {
             setActiveSubTab("factures");
-            setFactureFilter("toutes");
+            setFacturesDuMois(true);
+            showTable();
           }}
-          className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between col-span-2 sm:col-span-1 cursor-pointer hover:shadow-md hover:border-[#1D9E75]/40 hover:-translate-y-0.5 transition-all duration-200 group"
+          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between col-span-2 sm:col-span-1 cursor-pointer hover:shadow-md hover:border-[#1D9E75]/40 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour voir le détail financier et les factures"
           id="kpi-do-expenses"
+          aria-pressed={activeSubTab === "factures" && facturesDuMois}
         >
           <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-[#1D9E75] transition-colors">💰 Dépenses ce mois</span>
           <span className="text-xl font-black text-[#1D9E75] block mt-2">
             {totalExpenses.toLocaleString()} DA
           </span>
           <span className="text-[10px] text-slate-400 font-bold mt-1 underline group-hover:no-underline">Total facturé →</span>
-        </div>
+        </button>
       </div>
 
       {/* 5 SUB-TABS INTERFACE */}
-      <div className="border-b border-slate-200">
+      <div id="do-tableau" className="border-b border-slate-200 scroll-mt-16">
         <div className="flex flex-wrap gap-2 text-xs font-bold">
           <button 
             onClick={() => setActiveSubTab("offres")}
@@ -845,7 +874,7 @@ export default function DonneurDashboard({
           </button>
 
           <button 
-            onClick={() => setActiveSubTab("factures")}
+            onClick={() => { setFacturesDuMois(false); setActiveSubTab("factures"); }}
             className={`px-4 py-3 flex items-center gap-1.5 border-b-2 transition duration-150 cursor-pointer ${activeSubTab === "factures" ? "border-[#1D9E75] text-[#1D9E75]" : "border-transparent text-slate-500 hover:text-slate-800"}`}
           >
             💳 {lang === "ar" ? "الفواتير والمالية" : "Factures"}
@@ -878,17 +907,6 @@ export default function DonneurDashboard({
       {activeSubTab === "offres" && (
         <div className="space-y-4">
           
-          <button 
-            onClick={() => {
-              setEditingOffreId(null);
-              setSuccessPublishMsg("");
-              setShowCreateModal(true);
-            }}
-            className="w-full py-4 bg-[#1D9E75] hover:bg-[#085041] text-white rounded-xl text-sm font-black shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer border border-emerald-600/30"
-          >
-            <Plus className="w-5 h-5 text-white animate-bounce" /> {lang === "ar" ? "نشر عرض شحن جديد" : "Nouvelle offre de fret"}
-          </button>
-
           {/* BARRE DE FILTRAGE DES OFFRES */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs">
             <div className="flex flex-wrap items-center gap-1.5 font-bold">
@@ -1055,9 +1073,12 @@ export default function DonneurDashboard({
                                   onClick={() => {
                                     setSelectedOffreForDetails(offre);
                                   }}
-                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300/60 text-slate-800 rounded-lg font-extrabold text-[10px] cursor-pointer transition active:scale-95 flex items-center gap-1"
+                                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-transparent text-slate-400 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D9E75] hover:bg-slate-100 hover:text-slate-800"
+                                  type="button"
+                                  title="Voir l'offre"
+                                  aria-label="Voir l'offre"
                                 >
-                                  👁️ {proposalCount > 0 ? `Voir (${proposalCount})` : "Voir"}
+                                  <Eye className="w-4 h-4" />
                                 </button>
                                 <button
                                   onClick={() => {
@@ -1077,15 +1098,21 @@ export default function DonneurDashboard({
                                     setFormNombreVoyages(offre.nombreVoyages || 1);
                                     setShowCreateModal(true);
                                   }}
-                                  className="px-2.5 py-1.5 bg-[#378ADD] hover:bg-[#0C447C] text-white border border-[#378ADD]/30 rounded-lg font-extrabold text-[10px] cursor-pointer transition active:scale-95 flex items-center gap-1"
+                                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-transparent text-slate-400 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D9E75] hover:bg-blue-50 hover:text-blue-700"
+                                  type="button"
+                                  title="Modifier l'offre"
+                                  aria-label="Modifier l'offre"
                                 >
-                                  ✏️ Modif
+                                  <Pencil className="w-4 h-4" />
                                 </button>
                                 <button
                                   onClick={() => handleCancelOffre(offre.id)}
-                                  className="px-2.5 py-1.5 bg-[#D85A30] hover:bg-[#bf4d26] text-white border border-[#D85A30]/30 rounded-lg font-extrabold text-[10px] cursor-pointer transition active:scale-95 flex items-center gap-1"
+                                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-transparent text-slate-400 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D9E75] hover:bg-rose-50 hover:text-rose-600"
+                                  type="button"
+                                  title="Annuler l'offre"
+                                  aria-label="Annuler l'offre"
                                 >
-                                  ❌ Suppr
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               </>
                             ) : null}
@@ -1188,7 +1215,7 @@ export default function DonneurDashboard({
                 onClick={() => setMissionFilterStatus("en_cours")}
                 className={`px-3 py-1.5 rounded-lg border transition ${missionFilterStatus === "en_cours" ? "bg-emerald-600 border-emerald-600 text-white font-black shadow-xs" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"}`}
               >
-                📦 {lang === "ar" ? "قيد الشحن / الترانسيت" : "En cours de route"} ({doOffres.filter(o => o.status === OffreStatus.Attribue || o.status === OffreStatus.Charge).length})
+                📦 {lang === "ar" ? "قيد الشحن / الترانسيت" : "En cours de route"} ({doOffres.filter(o => o.status === OffreStatus.Attribue || o.status === OffreStatus.Charge || o.status === OffreStatus.Decharge).length})
               </button>
               <button 
                 onClick={() => setMissionFilterStatus("livrees")}
@@ -1197,6 +1224,11 @@ export default function DonneurDashboard({
                 ✅ {lang === "ar" ? "تم التسليم" : "Livrées"} ({doOffres.filter(o => o.status === OffreStatus.Valide).length})
               </button>
             </div>
+            {missionFilterStatus === "livrees_mois" && (
+              <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-black">
+                Livrées ce mois
+              </span>
+            )}
             {missionFilterStatus !== "toutes" && (
               <button 
                 onClick={() => setMissionFilterStatus("toutes")}
@@ -1210,6 +1242,7 @@ export default function DonneurDashboard({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {(() => {
               const filteredMissions = doOffres.filter(o => {
+                if (missionFilterStatus === "livrees_mois") return offresLivreesCeMois.has(String(o.id));
                 const isMission = o.status === OffreStatus.Attribue || o.status === OffreStatus.Charge || o.status === OffreStatus.Decharge || o.status === OffreStatus.Valide;
                 if (!isMission) return false;
                 if (missionFilterStatus === "en_cours") {
@@ -1375,7 +1408,7 @@ export default function DonneurDashboard({
                     {progressStep === 4 && (
                       <div className="w-full flex items-center justify-between p-3 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-100 text-[11px] font-bold">
                         <span>✅ Livraison clôturée. Dossier légal archive OK.</span>
-                        <span className="font-mono text-[10px] font-black underline cursor-pointer" onClick={() => setActiveSubTab("factures")}>Consulter facture ➔</span>
+                        <span className="font-mono text-[10px] font-black underline cursor-pointer" onClick={() => { setFacturesDuMois(false); setActiveSubTab("factures"); }}>Consulter facture ➔</span>
                       </div>
                     )}
                   </div>
@@ -1420,7 +1453,7 @@ export default function DonneurDashboard({
                 if (p.status !== "En attente") return false;
                 if (selectedOffreForProps) return p.offreId === selectedOffreForProps.id;
                 // Only show proposals belonging to DO's offers
-                return doOffres.some(o => o.id === p.offreId);
+                return doOffres.some(o => o.id === p.offreId && o.status === OffreStatus.Publie);
               });
 
               if (pendingProps.length === 0) {
@@ -1509,6 +1542,9 @@ export default function DonneurDashboard({
       {/* 4. FACTURES SUB-TAB (ESPACE FACTURATION COMMERCIALE & CONSOLIDATION) */}
       {activeSubTab === "factures" && (
         <DonneurFactures
+          key={facturesDuMois ? "mois" : "toutes"}
+          mois={facturesDuMois ? moisCourant : undefined}
+          onClearMois={() => setFacturesDuMois(false)}
           invoices={myInvoices}
           loading={invoicesLoading}
           onRefresh={refreshInvoices}
