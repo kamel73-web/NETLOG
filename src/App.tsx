@@ -105,6 +105,7 @@ import {
   translateMarchandise,
   translateCommentaire,
 } from "./translations";
+import { NetlogLogo } from './components/NetlogLogo';
 
 const WILAYAS = [
   { code: "01", fr: "Adrar", ar: "أدرار" },
@@ -2538,14 +2539,12 @@ export default function App() {
         <div className="flex flex-col items-center space-y-6">
           {/* Large stylized truck container */}
           <div className="w-22 h-22 bg-white/10 rounded-full flex items-center justify-center border-2 border-white/20 animate-pulse relative">
-            <span className="text-4xl">🚛</span>
+            <img src="/favicon.svg" alt="NETLOG" className="h-12 w-12 rounded-2xl" />
             <div className="absolute inset-0 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
           </div>
 
-          <div className="text-center space-y-1.5 animate-pulse">
-            <h1 className="text-2xl font-black tracking-widest text-white">
-              NETLOG
-            </h1>
+          <div className="flex flex-col items-center space-y-2 animate-pulse">
+            <NetlogLogo className="h-12 w-auto" lightText />
             <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">
               {lang === "ar"
                 ? "بورصة الشحن بالجزائر"
@@ -2700,9 +2699,7 @@ export default function App() {
           className="flex items-center gap-1.5 cursor-pointer md:mb-8 md:flex-col md:items-start md:gap-1"
           onClick={() => setCurrentTab("accueil")}
         >
-          <span className="text-lg font-black tracking-tight text-[#1D9E75] flex items-center gap-1">
-            <span className="hidden sm:inline text-xl">🚛</span> NETLOG
-          </span>
+          <NetlogLogo className="h-8 md:h-9 w-auto" lightText={darkMode} />
           <span className="text-[10px] text-[#6B7280] ml-1 pt-1.5 uppercase font-bold tracking-widest hidden xs:inline md:inline md:ml-0 md:pt-0">
             Bourse de Fret
           </span>
@@ -2831,21 +2828,13 @@ export default function App() {
               de se connecter à n'importe quel compte de la plateforme
               (y compris Admin) sans authentification. */}
 
-          {/* Visiteur sur ordinateur : la barre du bas est masquée, la carte reste accessible */}
-          {!currentUser && guestMode && (
-            <button
-              onClick={() => setCurrentTab("carte")}
-              className="hidden text-xs font-bold text-slate-600 hover:text-[#085041] cursor-pointer"
-            >
-              {lang === "ar" ? "الخريطة" : "Carte"}
-            </button>
-          )}
-
           {/* Connected state indicators */}
           {currentUser ? (
             <div className="flex items-center gap-1.5 sm:gap-2.5 md:w-full md:flex-col md:items-stretch md:gap-3">
               <FleetChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
               <WalletChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
+              <AffiliationChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} onAlert={setAffAlert} />
+              <SubscriptionChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} onAlert={setSubAlert} />
 
               {(() => {
                 let colorBg =
@@ -2883,9 +2872,6 @@ export default function App() {
                 };
                 const itemCls =
                   "w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer";
-                // Les composants restent montés (menu seulement masqué) pour garder leurs alertes et leurs fenêtres
-                const chipCls = "[&>button]:w-full [&>button]:justify-start [&>button]:py-2";
-
                 return (
                   <div className="relative border-l pl-1.5 sm:pl-2.5 md:border-l-0 md:border-t md:pl-0 md:pt-3" ref={profileMenuRef}>
                     <button
@@ -2920,12 +2906,6 @@ export default function App() {
                           {lang === "ar" ? "فضائي" : "Mon espace"}
                         </button>
                       )}
-                      <div className={chipCls}>
-                        <AffiliationChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} onAlert={setAffAlert} />
-                      </div>
-                      <div className={chipCls}>
-                        <SubscriptionChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} onAlert={setSubAlert} />
-                      </div>
                       <div className="hidden md:block">
                         <button type="button" className={itemCls} onClick={() => go("carte")}>
                           {lang === "ar" ? "الخريطة" : "Carte"}
@@ -3243,7 +3223,8 @@ export default function App() {
               <div className="md:col-span-5 auth-panel-gradient p-6 text-white flex flex-col justify-between relative overflow-hidden">
 
                 <div className="relative z-10 space-y-4">
-                  <span className="text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 px-2 text-center py-1 rounded-full border border-emerald-400/20">
+                  <NetlogLogo className="h-10 w-auto mb-2" lightText />
+                  <span className="inline-block text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 px-2.5 text-center py-1 rounded-full border border-emerald-400/20">
                     {lang === "ar"
                       ? "بورصة الشحن الرسمية"
                       : "Bourse de Fret Officielle"}
@@ -8097,8 +8078,8 @@ export default function App() {
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="inline-flex p-3 bg-[#E1F5EE] text-[#1D9E75] rounded-full text-xl mb-1">
-                🚛
+              <div className="flex justify-center mb-2">
+                <NetlogLogo className="h-10 w-auto" />
               </div>
               <h3 className="text-xs font-black uppercase tracking-wider text-[#085041]">
                 {lang === "ar"
