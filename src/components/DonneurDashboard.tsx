@@ -19,7 +19,6 @@ import {
   AlertTriangle,
   CheckCircle,
   Truck,
-  ArrowRight,
   Sparkles,
   FileCheck,
   X,
@@ -672,7 +671,7 @@ export default function DonneurDashboard({
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6">
       
       {/* HEADER SECTION WITH USER GREETING & CURRENT DATE */}
-      <div style={{ backgroundColor: '#085041' }} className="bg-[#085041] text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden shadow-xl border border-emerald-800/30">
+      <div className="bg-[#085041] text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden shadow-xl border border-emerald-800/30">
         <div className="absolute top-0 right-0 w-80 h-80 bg-[#1D9E75]/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
@@ -694,16 +693,16 @@ export default function DonneurDashboard({
               })} · <Clock className="w-4 h-4 text-emerald-300 inline ml-1" /> 09:43 Alger
             </p>
           </div>
-          <div>
+          <div className="self-start">
             <button 
               onClick={() => {
                 setEditingOffreId(null);
                 setShowCreateModal(true);
                 setSuccessPublishMsg("");
               }}
-              className="btn-primary px-6 py-3.5 hover:bg-[#063f33] text-white rounded-xl text-xs font-bold shadow-lg transition-all flex items-center gap-2 cursor-pointer w-full md:w-auto border border-emerald-500/20"
+              className="px-6 py-3.5 bg-white hover:bg-emerald-50 text-emerald-800 rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer border border-white/30"
             >
-              <Plus className="w-4 h-4 text-white" /> 
+              <Plus className="w-4 h-4 text-emerald-700" />
               {lang === "ar" ? "نشر عرض شحن جديد" : "Nouvelle offre de fret"}
             </button>
           </div>
@@ -759,13 +758,16 @@ export default function DonneurDashboard({
             setOffreFilterStatus("actifs");
             showTable();
           }}
-          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-[#1D9E75]/40 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
+          className="text-left rounded-2xl bg-white p-5 shadow-sm border border-gray-100 hover:shadow-md hover:border-emerald-200 transition-all cursor-pointer flex flex-col group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour afficher les détails des offres"
           id="kpi-do-offres"
           aria-pressed={activeSubTab === "offres" && offreFilterStatus === "actifs"}
         >
-          <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-[#1D9E75] transition-colors">📋 Offres Actives</span>
-          <span className="text-2xl font-black text-slate-800 block mt-2">
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-slate-500 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-[#1D9E75] transition-colors">Offres Actives</span>
+            <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><FileText className="h-5 w-5" aria-hidden="true" /></span>
+          </span>
+          <span className="text-3xl font-bold text-slate-800 block mt-4">
             {doOffres.filter((o) => o.status === OffreStatus.Publie).length}
           </span>
           <span className="text-[10px] text-[#1D9E75] font-bold mt-1 underline group-hover:no-underline">Sur la Bourse →</span>
@@ -778,13 +780,16 @@ export default function DonneurDashboard({
             setSelectedOffreForProps(null);
             showTable();
           }}
-          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-blue-300 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
+          className="text-left rounded-2xl bg-white p-5 shadow-sm border border-gray-100 hover:shadow-md hover:border-blue-200 transition-all cursor-pointer flex flex-col group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour étudier les propositions reçues"
           id="kpi-do-props"
           aria-pressed={activeSubTab === "propositions"}
         >
-          <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-blue-600 transition-colors">📬 Propositions</span>
-          <span className="text-2xl font-black text-blue-600 block mt-2">
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-slate-500 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-blue-600 transition-colors">Propositions</span>
+            <span className="rounded-xl bg-blue-50 p-2.5 text-blue-700"><Bell className="h-5 w-5" aria-hidden="true" /></span>
+          </span>
+          <span className="text-3xl font-bold text-blue-600 block mt-4">
             {propositions.filter((p) => p.status === "En attente" && doOffres.some((o) => o.id === p.offreId && o.status === OffreStatus.Publie)).length}
           </span>
           <span className="text-[10px] text-blue-500 font-bold mt-1 underline group-hover:no-underline">À étudier →</span>
@@ -797,13 +802,16 @@ export default function DonneurDashboard({
             setMissionFilterStatus("en_cours");
             showTable();
           }}
-          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-emerald-300 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
+          className="text-left rounded-2xl bg-white p-5 shadow-sm border border-gray-100 hover:shadow-md hover:border-teal-200 transition-all cursor-pointer flex flex-col group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour suivre vos acheminements en cours"
           id="kpi-do-missions"
           aria-pressed={activeSubTab === "missions" && missionFilterStatus === "en_cours"}
         >
-          <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-emerald-600 transition-colors">🚚 Missions en cours</span>
-          <span className="text-2xl font-black text-emerald-600 block mt-2">
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-slate-500 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-emerald-600 transition-colors">Missions en cours</span>
+            <span className="rounded-xl bg-teal-50 p-2.5 text-teal-700"><Truck className="h-5 w-5" aria-hidden="true" /></span>
+          </span>
+          <span className="text-3xl font-bold text-emerald-600 block mt-4">
             {countMissions}
           </span>
           <span className="text-[10px] text-emerald-500 font-bold mt-1 underline group-hover:no-underline">Acheminements actifs →</span>
@@ -816,13 +824,16 @@ export default function DonneurDashboard({
             setMissionFilterStatus("livrees_mois");
             showTable();
           }}
-          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between cursor-pointer hover:shadow-md hover:border-gray-300 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
+          className="text-left rounded-2xl bg-white p-5 shadow-sm border border-gray-100 hover:shadow-md hover:border-gray-200 transition-all cursor-pointer flex flex-col group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour voir les livraisons validées"
           id="kpi-do-delivs"
           aria-pressed={activeSubTab === "missions" && missionFilterStatus === "livrees_mois"}
         >
-          <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-slate-900 transition-colors">✅ Livraisons ce mois</span>
-          <span className="text-2xl font-black text-slate-900 block mt-2">
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-slate-500 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-slate-900 transition-colors">Livraisons ce mois</span>
+            <span className="rounded-xl bg-gray-100 p-2.5 text-gray-700"><CheckCircle className="h-5 w-5" aria-hidden="true" /></span>
+          </span>
+          <span className="text-3xl font-bold text-slate-900 block mt-4">
             {doOffres.filter((o) => offresLivreesCeMois.has(String(o.id))).length}
           </span>
           <span className="text-[10px] text-gray-400 font-bold mt-1 underline group-hover:no-underline">Suivi des livraisons →</span>
@@ -835,13 +846,16 @@ export default function DonneurDashboard({
             setFacturesDuMois(true);
             showTable();
           }}
-          className="text-left bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between col-span-2 sm:col-span-1 cursor-pointer hover:shadow-md hover:border-[#1D9E75]/40 hover:-translate-y-0.5 transition-all duration-200 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
+          className="text-left rounded-2xl bg-white p-5 shadow-sm border border-gray-100 hover:shadow-md hover:border-lime-200 transition-all cursor-pointer flex flex-col col-span-2 sm:col-span-1 group aria-pressed:ring-2 aria-pressed:ring-[#1D9E75]"
           title="Cliquez pour voir le détail financier et les factures"
           id="kpi-do-expenses"
           aria-pressed={activeSubTab === "factures" && facturesDuMois}
         >
-          <span className="text-slate-400 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-[#1D9E75] transition-colors">💰 Dépenses ce mois</span>
-          <span className="text-xl font-black text-[#1D9E75] block mt-2">
+          <span className="flex items-start justify-between gap-3">
+            <span className="text-slate-500 text-[10px] font-extrabold uppercase tracking-wider group-hover:text-[#1D9E75] transition-colors">Dépenses ce mois</span>
+            <span className="rounded-xl bg-lime-50 p-2.5 text-lime-700"><DollarSign className="h-5 w-5" aria-hidden="true" /></span>
+          </span>
+          <span className="text-3xl font-bold text-[#1D9E75] block mt-4">
             {totalExpenses.toLocaleString()} DA
           </span>
           <span className="text-[10px] text-slate-400 font-bold mt-1 underline group-hover:no-underline">Total facturé →</span>
@@ -953,20 +967,14 @@ export default function DonneurDashboard({
           </div>
 
           {/* LISTE DES OFFRES */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-extrabold uppercase">
-                  <th className="p-4">{lang === "ar" ? "المرجع" : "Référence"}</th>
-                  <th className="p-4">{lang === "ar" ? "خط السير" : "Trajet"}</th>
-                  <th className="p-4">{lang === "ar" ? "البضاعة" : "Marchandise"}</th>
-                  <th className="p-4">{lang === "ar" ? "تاريخ الشحن" : "Date"}</th>
-                  <th className="p-4 text-center">{lang === "ar" ? "الوضعية" : "Statut"}</th>
-                  <th className="p-4 text-center">{lang === "ar" ? "العروض" : "Propositions"}</th>
-                  <th className="p-4 text-center">{lang === "ar" ? "الإجراءات" : "Actions"}</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+            <div className="hidden lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.8fr)_auto] items-center gap-4 bg-gray-50 px-5 py-3 text-[10px] font-extrabold uppercase tracking-wider text-gray-500">
+              <span>{lang === "ar" ? "خط السير" : "Trajet & référence"}</span>
+              <span>{lang === "ar" ? "البضاعة" : "Marchandise & date"}</span>
+              <span>{lang === "ar" ? "الوضعية" : "Statut & propositions"}</span>
+              <span>{lang === "ar" ? "الإجراءات" : "Actions"}</span>
+            </div>
+            <div role="list" className="divide-y divide-gray-100">
                 {(() => {
                   const filteredDoOffres = doOffres.filter(offre => {
                     if (offreFilterStatus === "actifs") {
@@ -990,13 +998,13 @@ export default function DonneurDashboard({
 
                   if (filteredDoOffres.length === 0) {
                     return (
-                      <tr>
-                        <td colSpan={7} className="p-10 text-center text-slate-400 italic">
+                      <div role="listitem">
+                        <div role="status" className="p-10 text-center text-slate-400 italic">
                           {lang === "ar" 
                             ? "لا توجد عروض مطابقة للتصفية الحالية." 
                             : "Aucune offre de fret ne correspond à ce filtre actuellement."}
-                        </td>
-                      </tr>
+                        </div>
+                      </div>
                     );
                   }
 
@@ -1013,58 +1021,65 @@ export default function DonneurDashboard({
                     // ✅ Livrée: "Déchargé" ou "Validé / Clôturé"
                     // ❌ Annulée: "Annulée"
                     let statusLabel = "En attente";
-                    let statusColorStyle = "bg-amber-50 text-amber-700 border border-amber-200";
+                    let statusColorStyle = "bg-amber-50 text-amber-700";
+                    let statusDotStyle = "bg-amber-500";
                     
                     if (offre.status === "Annulée") {
                       statusLabel = "Annulée";
-                      statusColorStyle = "bg-rose-50 text-rose-700 border border-rose-200";
+                      statusColorStyle = "bg-rose-50 text-rose-700";
+                      statusDotStyle = "bg-rose-500";
                     } else if (offre.status === OffreStatus.Valide || offre.status === OffreStatus.Decharge) {
                       statusLabel = "Livrée";
-                      statusColorStyle = "bg-emerald-50 text-emerald-950 border border-emerald-300 font-extrabold";
+                      statusColorStyle = "bg-emerald-50 text-emerald-800";
+                      statusDotStyle = "bg-emerald-500";
                     } else if (offre.status === OffreStatus.Charge) {
                       statusLabel = "En cours";
-                      statusColorStyle = "bg-emerald-100 text-emerald-950 border border-emerald-300 animate-pulse font-extrabold";
+                      statusColorStyle = "bg-emerald-50 text-emerald-800";
+                      statusDotStyle = "bg-emerald-500";
                     } else if (offre.status === OffreStatus.Attribue) {
                       statusLabel = "Mission confirmée";
-                      statusColorStyle = "bg-teal-50 text-teal-950 border border-teal-300 font-extrabold";
+                      statusColorStyle = "bg-teal-50 text-teal-800";
+                      statusDotStyle = "bg-teal-500";
                     } else if (proposalCount > 0) {
                       statusLabel = "Propositions reçues";
-                      statusColorStyle = "bg-blue-50 text-blue-700 border border-blue-200";
+                      statusColorStyle = "bg-blue-50 text-blue-700";
+                      statusDotStyle = "bg-blue-500";
                     }
 
                     return (
-                      <tr key={offre.id} className="border-b border-slate-50 last:border-none hover:bg-slate-50/50 transition">
-                        <td className="p-4 font-black text-slate-950 font-mono text-[11px]">{offre.id}</td>
-                        <td className="p-4">
-                          <p className="font-bold text-slate-800 flex items-center gap-1">
+                      <div
+                        key={offre.id}
+                        role="listitem"
+                        className="grid grid-cols-1 gap-4 p-5 text-xs transition-colors hover:bg-gray-50/70 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,.8fr)_auto] lg:items-center"
+                      >
+                        <div className="min-w-0">
+                          <p className="mb-1 font-mono text-[10px] font-bold text-slate-400">{offre.id}</p>
+                          <p className="flex flex-wrap items-center gap-2 font-bold text-slate-800">
                             <span>{translateCity(offre.depart, lang)}</span>
-                            <ArrowRight className="w-3 h-3 text-slate-400 inline" />
+                            <span aria-hidden="true" className="text-emerald-600">──▶</span>
                             <span>{translateCity(offre.arrivee, lang)}</span>
                           </p>
-                          <p className="text-[10px] text-slate-400 truncate">{offre.departDetails} ➔ {offre.arriveeDetails}</p>
-                        </td>
-                        <td className="p-4">
+                          <p className="mt-1 truncate text-[10px] text-slate-400">{offre.departDetails} ➔ {offre.arriveeDetails}</p>
+                        </div>
+                        <div className="min-w-0">
                           <p className="font-semibold text-slate-700">{translateMarchandise(offre.marchandise, lang)}</p>
                           <p className="text-[10px] text-slate-400">{offre.poids} Tonnes · {offre.volume ? `${offre.volume} m³` : `${offre.moyenExige}`}</p>
-                        </td>
-                        <td className="p-4 font-medium text-slate-500 font-mono">{offre.dateChargement}</td>
-                        <td className="p-4 text-center">
-                          <span className={`inline-block px-2.5 py-1 text-[10px] font-bold rounded-lg ${statusColorStyle}`}>
-                            {statusLabel === "En cours" ? "🔄 " : statusLabel === "En attente" ? "🟡 " : statusLabel === "Propositions reçues" ? "🔵 " : statusLabel === "Mission confirmée" ? "🟢 " : statusLabel === "Livrée" ? "✅ " : "❌ "}
+                          <p className="mt-1 text-[10px] font-mono text-slate-500">{offre.dateChargement}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold ${statusColorStyle}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${statusDotStyle}`} aria-hidden="true" />
                             {statusLabel}
                           </span>
-                        </td>
-                        <td className="p-4 text-center font-bold">
                           {proposalCount > 0 ? (
-                            <span className="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full font-black">
+                            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">
                               {proposalCount} props
                             </span>
                           ) : (
-                            <span className="text-slate-400 font-normal">0 prop</span>
+                            <span className="text-[10px] font-normal text-slate-400">0 prop</span>
                           )}
-                        </td>
-                        <td className="p-4">
-                          <div className="flex gap-1.5 justify-center">
+                        </div>
+                        <div className="flex gap-1.5 lg:justify-end">
                             
                             {/* Actions according to status */}
                             {(statusLabel === "En attente" || statusLabel === "Propositions reçues") ? (
@@ -1073,7 +1088,7 @@ export default function DonneurDashboard({
                                   onClick={() => {
                                     setSelectedOffreForDetails(offre);
                                   }}
-                                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-transparent text-slate-400 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D9E75] hover:bg-slate-100 hover:text-slate-800"
+                                  className="dashboard-offer-action"
                                   type="button"
                                   title="Voir l'offre"
                                   aria-label="Voir l'offre"
@@ -1098,7 +1113,7 @@ export default function DonneurDashboard({
                                     setFormNombreVoyages(offre.nombreVoyages || 1);
                                     setShowCreateModal(true);
                                   }}
-                                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-transparent text-slate-400 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D9E75] hover:bg-blue-50 hover:text-blue-700"
+                                  className="dashboard-offer-action"
                                   type="button"
                                   title="Modifier l'offre"
                                   aria-label="Modifier l'offre"
@@ -1107,7 +1122,7 @@ export default function DonneurDashboard({
                                 </button>
                                 <button
                                   onClick={() => handleCancelOffre(offre.id)}
-                                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-transparent text-slate-400 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1D9E75] hover:bg-rose-50 hover:text-rose-600"
+                                  className="dashboard-offer-action"
                                   type="button"
                                   title="Annuler l'offre"
                                   aria-label="Annuler l'offre"
@@ -1178,13 +1193,11 @@ export default function DonneurDashboard({
                             )}
 
                           </div>
-                        </td>
-                      </tr>
+                      </div>
                     );
                   });
                 })()}
-              </tbody>
-            </table>
+            </div>
           </div>
         </div>
       )}

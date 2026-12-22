@@ -2618,7 +2618,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8FA] dark:bg-slate-950 flex flex-col text-[#1A1A2E] dark:text-slate-100 pb-[80px] md:pb-0 transition-colors duration-300">
+    <div className="min-h-screen bg-[#F7F8FA] dark:bg-slate-950 flex flex-col text-[#1A1A2E] dark:text-slate-100 pb-[80px] md:pb-0 md:pl-64 transition-colors duration-300">
       {/* Offline Alert Banner */}
       {!isOnline && (
         <div className="bg-rose-600 text-white text-[10.5px] font-black uppercase tracking-wider text-center py-2.5 px-4 shrink-0 shadow-sm animate-pulse z-50">
@@ -2693,27 +2693,110 @@ export default function App() {
         })}
       </div>
 
-      {/* 1. EN-TÊTE FIXE EN HAUT de 56px */}
-      <header className="h-[56px] border-b border-[#E5E7EB] bg-white sticky top-0 z-40 shadow-xs flex items-center justify-between px-2 sm:px-6 lg:px-8">
+      {/* 1. Sidebar desktop / en-tête mobile */}
+      <header className="h-[56px] border-b border-[#E5E7EB] bg-white sticky top-0 z-40 shadow-xs flex items-center justify-between px-2 sm:px-6 lg:px-8 md:fixed md:inset-y-0 md:left-0 md:z-40 md:h-screen md:w-64 md:flex-col md:items-stretch md:justify-start md:border-b-0 md:border-r md:px-4 md:py-6 md:shadow-none">
         {/* Gauche: Logo Officiel */}
         <div
-          className="flex items-center gap-1.5 cursor-pointer"
+          className="flex items-center gap-1.5 cursor-pointer md:mb-8 md:flex-col md:items-start md:gap-1"
           onClick={() => setCurrentTab("accueil")}
         >
           <span className="text-lg font-black tracking-tight text-[#1D9E75] flex items-center gap-1">
             <span className="hidden sm:inline text-xl">🚛</span> NETLOG
           </span>
-          <span className="text-[10px] text-[#6B7280] ml-1 pt-1.5 uppercase font-bold tracking-widest hidden xs:inline">
+          <span className="text-[10px] text-[#6B7280] ml-1 pt-1.5 uppercase font-bold tracking-widest hidden xs:inline md:inline md:ml-0 md:pt-0">
             Bourse de Fret
           </span>
         </div>
 
+        <nav aria-label={lang === "ar" ? "التنقل الرئيسي" : "Navigation principale"} className="hidden md:flex md:flex-1 md:flex-col md:justify-center md:gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentTab("accueil");
+              triggerSystemLog("Bourse de fret ouverte", "info");
+            }}
+            className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
+              currentTab === "accueil" ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+            }`}
+          >
+            <Home className="h-5 w-5 shrink-0" />
+            {lang === "ar" ? "الرئيسية" : "Accueil"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentTab("carte");
+              triggerSystemLog("Carte live de l'Algérie ouverte", "info");
+            }}
+            className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
+              currentTab === "carte" ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+            }`}
+          >
+            <Map className="h-5 w-5 shrink-0" />
+            {lang === "ar" ? "الخريطة" : "Carte"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentTab("publier");
+              triggerSystemLog("Formulaire de publication ouvert", "info");
+            }}
+            className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
+              currentTab === "publier" ? "bg-emerald-50 text-[#D85A30]" : "text-slate-600 hover:bg-slate-50 hover:text-[#D85A30]"
+            }`}
+          >
+            <PlusCircle className="h-5 w-5 shrink-0" />
+            {lang === "ar" ? "نشر" : "Publier"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!currentUser) {
+                setCurrentTab("login_portal");
+                triggerSystemLog("Identifiez-vous d'abord !", "info");
+              } else if (currentUser.profil === ProfileType.DonneurOrdre || currentUser.profil === ProfileType.Commissionnaire) {
+                setCurrentTab("donneur");
+                triggerSystemLog("Espace Donneur d'Ordre", "info");
+              } else if (currentUser.profil === ProfileType.Transporteur) {
+                setCurrentTab("transporteur");
+                triggerSystemLog("Espace Transports", "info");
+              } else if (currentUser.profil === ProfileType.Commercial) {
+                setCurrentTab("commercial");
+                triggerSystemLog("Espace Commercial BVF", "info");
+              } else if (currentUser.profil === ProfileType.Admin) {
+                setCurrentTab("admin");
+                triggerSystemLog("Console Administrateur", "info");
+              }
+            }}
+            className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
+              currentTab === "donneur" || currentTab === "transporteur" || currentTab === "commercial" || currentTab === "admin" || currentTab === "login_portal"
+                ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+            }`}
+          >
+            <FolderOpen className="h-5 w-5 shrink-0" />
+            {lang === "ar" ? "بياناتي" : "Mes données"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentTab("menu");
+              triggerSystemLog("Options de démonstration", "info");
+            }}
+            className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition-colors cursor-pointer ${
+              currentTab === "menu" ? "bg-emerald-50 text-[#047857]" : "text-slate-600 hover:bg-slate-50 hover:text-[#047857]"
+            }`}
+          >
+            <Menu className="h-5 w-5 shrink-0" />
+            {lang === "ar" ? "القائمة" : "Menu"}
+          </button>
+        </nav>
+
         {/* Droite: Actions Authentification ou Profil connecté */}
-        <div className="flex items-center gap-1.5 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 md:mt-auto md:w-full md:flex-col md:items-stretch md:gap-4">
           {/* Global Search Button 🔍 */}
           <button
             onClick={() => setGlobalSearchOpen(!globalSearchOpen)}
-            className={`p-1.5 hover:bg-slate-100 rounded-full transition-colors font-bold cursor-pointer relative ${globalSearchOpen ? "text-[#1D9E75] bg-emerald-50" : "text-slate-600"}`}
+            className={`p-1.5 hover:bg-slate-100 rounded-full transition-colors font-bold cursor-pointer relative md:w-full md:rounded-xl md:p-2.5 ${globalSearchOpen ? "text-[#1D9E75] bg-emerald-50" : "text-slate-600"}`}
             title="Recherche Globale"
             aria-label="Recherche Globale"
           >
@@ -2721,7 +2804,7 @@ export default function App() {
           </button>
 
           {/* Selecteur de Langue minimal */}
-          <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+          <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 md:justify-center">
             <button
               onClick={() => setLang("fr")}
               className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${
@@ -2752,7 +2835,7 @@ export default function App() {
           {!currentUser && guestMode && (
             <button
               onClick={() => setCurrentTab("carte")}
-              className="hidden md:inline text-xs font-bold text-slate-600 hover:text-[#085041] cursor-pointer"
+              className="hidden text-xs font-bold text-slate-600 hover:text-[#085041] cursor-pointer"
             >
               {lang === "ar" ? "الخريطة" : "Carte"}
             </button>
@@ -2760,7 +2843,7 @@ export default function App() {
 
           {/* Connected state indicators */}
           {currentUser ? (
-            <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <div className="flex items-center gap-1.5 sm:gap-2.5 md:w-full md:flex-col md:items-stretch md:gap-3">
               <FleetChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
               <WalletChip currentUser={currentUser} triggerSystemLog={triggerSystemLog} />
 
@@ -2804,7 +2887,7 @@ export default function App() {
                 const chipCls = "[&>button]:w-full [&>button]:justify-start [&>button]:py-2";
 
                 return (
-                  <div className="relative border-l pl-1.5 sm:pl-2.5" ref={profileMenuRef}>
+                  <div className="relative border-l pl-1.5 sm:pl-2.5 md:border-l-0 md:border-t md:pl-0 md:pt-3" ref={profileMenuRef}>
                     <button
                       type="button"
                       id="header-profile-menu-btn"
@@ -2830,7 +2913,7 @@ export default function App() {
                     </button>
 
                     <div
-                      className={`${showProfileMenu ? "" : "hidden"} absolute right-0 top-full mt-3 w-64 bg-white border border-[#E5E7EB] rounded-2xl shadow-lg p-2 space-y-1 z-50`}
+                      className={`${showProfileMenu ? "" : "hidden"} absolute right-0 top-full mt-3 w-64 bg-white border border-[#E5E7EB] rounded-2xl shadow-lg p-2 space-y-1 z-50 md:left-0 md:right-auto md:top-auto md:bottom-full md:mt-0 md:mb-3`}
                     >
                       {spaces[currentUser.profil] && (
                         <button type="button" className={itemCls} onClick={() => go(spaces[currentUser.profil])}>
@@ -2868,7 +2951,7 @@ export default function App() {
               })()}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 md:flex-col md:items-stretch">
               <button
                 onClick={() => {
                   setShowPassword(false);
@@ -3157,7 +3240,7 @@ export default function App() {
               dir={lang === "ar" ? "rtl" : "ltr"}
             >
               {/* Colonne d'introduction (Masquée sur petit mobile pour préserver mobile-first épuré) */}
-              <div className="md:col-span-5 bg-[#085041] p-6 text-white flex flex-col justify-between relative overflow-hidden">
+              <div className="md:col-span-5 auth-panel-gradient p-6 text-white flex flex-col justify-between relative overflow-hidden">
 
                 <div className="relative z-10 space-y-4">
                   <span className="text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 px-2 text-center py-1 rounded-full border border-emerald-400/20">
@@ -3180,7 +3263,7 @@ export default function App() {
                 </div>
 
                 <div className="relative z-10 pt-8 space-y-3">
-                  <div className="flex items-start gap-2.5 text-xs">
+                  <div className="auth-feature-card flex items-start gap-2.5 text-xs">
                     <span className="text-emerald-300">✓</span>
                     <div>
                       <strong className="text-white block font-extrabold">
@@ -3196,7 +3279,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2.5 text-xs">
+                  <div className="auth-feature-card flex items-start gap-2.5 text-xs">
                     <span className="text-emerald-300">✓</span>
                     <div>
                       <strong className="text-white block font-extrabold">
@@ -3212,7 +3295,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-2.5 text-xs">
+                  <div className="auth-feature-card flex items-start gap-2.5 text-xs">
                     <span className="text-emerald-300">✓</span>
                     <div>
                       <strong className="text-white block font-extrabold">
@@ -3242,7 +3325,7 @@ export default function App() {
               </div>
 
               {/* Colonne Formulaires Dynamiques (Connexion / Inscription) */}
-              <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between">
+              <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-between">
                 <div>
                   {/* Sélecteurs d'onglets épurés à deux chemins (Connexion VS Inscription) */}
                   <div className="flex bg-slate-100 p-1 rounded-2xl border border-slate-150 mb-6">
@@ -3311,7 +3394,7 @@ export default function App() {
                             }
                             value={loginEmail}
                             onChange={(e) => setLoginEmail(e.target.value)}
-                            className="w-full px-3.5 py-3 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-[#1D9E75] focus:ring-1 focus:ring-[#1D9E75] transition-all"
+                            className="auth-login-input w-full px-3.5 py-3 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-[#1D9E75] focus:ring-1 focus:ring-[#1D9E75] transition-all"
                           />
                         </div>
 
@@ -3347,7 +3430,7 @@ export default function App() {
                               placeholder="••••••••"
                               value={loginPassword}
                               onChange={(e) => setLoginPassword(e.target.value)}
-                              className="w-full px-3.5 py-3 pr-10 border border-slate-200 rounded-xl text-xs text-slate-700 font-mono transition-all focus:outline-none focus:border-[#1D9E75]"
+                              className="auth-login-input w-full px-3.5 py-3 pr-10 border border-slate-200 rounded-xl text-xs text-slate-700 font-mono transition-all focus:outline-none focus:border-[#1D9E75]"
                             />
                             <button
                               type="button"
@@ -3361,7 +3444,7 @@ export default function App() {
 
                         <button
                           type="submit"
-                          className="w-full py-3.5 bg-[#1D9E75] hover:bg-[#085041] text-white rounded-xl transition-all text-xs font-black uppercase tracking-wider text-center shadow-lg hover:shadow-xl cursor-pointer mt-1"
+                          className="auth-login-submit w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-all text-xs font-black uppercase tracking-wider text-center shadow-lg hover:shadow-xl cursor-pointer mt-1"
                         >
                           {lang === "ar"
                             ? "تسجيل الدخول إلى لوحة القيادة ➔"
