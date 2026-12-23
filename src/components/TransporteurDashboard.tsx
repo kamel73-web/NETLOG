@@ -117,6 +117,8 @@ const PRO_CARS_BRANDS = [
 ];
 
 interface TransporteurDashboardProps {
+  darkMode?: boolean;
+  setDarkMode?: React.Dispatch<React.SetStateAction<boolean>>;
   currentUser: any;
   setCurrentUser: (user: any) => void;
   lang: string;
@@ -159,6 +161,8 @@ interface TransporteurDashboardProps {
 }
 
 export default function TransporteurDashboard({
+  darkMode,
+  setDarkMode,
   currentUser,
   setCurrentUser,
   lang,
@@ -243,9 +247,7 @@ export default function TransporteurDashboard({
     bache: true,
     sangles: true,
     palettes: false,
-    darkMode,
-  setDarkMode,
-});
+  });
   const [formInsDate, setFormInsDate] = useState("2026-12-31");
   const [formTechDate, setFormTechDate] = useState("2026-11-30");
   const [formStatus, setFormStatus] = useState<
@@ -331,6 +333,14 @@ export default function TransporteurDashboard({
     (p) => p.transporteurId === currentUser?.id && p.status === "Accepté",
   );
   const assignedOffreIds = assignedProps.map((p) => p.offreId);
+  // Statistiques calculées sur les vraies missions livrées (aucune note tant qu'il n'y a pas d'avis)
+  const delivered = offres.filter(
+    (o) =>
+      o.status === OffreStatus.Valide &&
+      propositions.some((p) => p.offreId === o.id && p.transporteurId === currentUser?.id && p.status === "Accepté")
+  );
+  const coveredWilayas = new Set(delivered.flatMap((o) => [o.depart, o.arrivee])).size;
+
   const activeMissions = offres.filter(
     (o) => assignedOffreIds.includes(o.id) &&
       o.status !== OffreStatus.Valide &&
@@ -1823,21 +1833,7 @@ export default function TransporteurDashboard({
                 <span className="text-[10px] font-black uppercase tracking-wider block text-slate-400">
                   Total missions réalisées
                 </span>
-                <span className="text-xl font-black">47</span>
-              </div>
-              <div className="border-l border-emerald-200 pl-4">
-                <span className="text-[10px] font-black uppercase tracking-wider block text-slate-400">
-                  Note moyenne
-                </span>
-                <span className="text-xl font-black text-amber-600">
-                  ⭐ 4.8 / 5
-                </span>
-              </div>
-              <div className="border-l border-emerald-200 pl-4">
-                <span className="text-[10px] font-black uppercase tracking-wider block text-slate-400">
-                  Pauctualité transport
-                </span>
-                <span className="text-xl font-black text-emerald-700">96%</span>
+                <span className="text-xl font-black">{delivered.length}</span>
               </div>
             </div>
 
@@ -2645,25 +2641,18 @@ export default function TransporteurDashboard({
           <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-xs">
             <div className="flex flex-col sm:flex-row items-center gap-6 border-b border-slate-50 pb-6">
               <div className="w-20 h-20 bg-[#085041] rounded-3xl text-white text-3xl font-black flex items-center justify-center shadow-md shadow-emerald-900/10">
-                AT
+                {(currentUser?.nom || "?").charAt(0)}{(currentUser?.prenom || "").charAt(0)}
               </div>
               <div className="text-center sm:text-left space-y-1">
                 <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
                   <h3 className="text-lg font-black text-slate-950 font-sans">
-                    Ahmed Babassi
+                    {currentUser?.raisonSociale || `${currentUser?.prenom ?? ""} ${currentUser?.nom ?? ""}`}
                   </h3>
                   <span className="bg-emerald-50 text-[#085041] border border-emerald-300 text-[10px] px-2.5 py-0.5 rounded-full font-extrabold flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" /> Vérifié NETLOG
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 justify-center sm:justify-start">
-                  <span className="text-amber-500 font-bold text-xs">
-                    ⭐⭐⭐⭐⭐ 4.8 / 5
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-semibold">
-                    (sur 47 avis de donneurs d'ordre)
-                  </span>
-                </div>
+                <p className="text-[11px] text-slate-400 font-semibold">Pas encore d'avis</p>
               </div>
             </div>
 
@@ -2750,7 +2739,7 @@ export default function TransporteurDashboard({
                       Raison sociale / Nom légal (RC)
                     </label>
                     <div className="bg-slate-100 border border-slate-200 text-slate-500 font-bold px-3 py-1.5 rounded-lg text-xs cursor-not-allowed">
-                      EURL BABASSI TRANSPORT LOGISTIQUE
+                      {currentUser?.raisonSociale || "—"}
                     </div>
                   </div>
 
@@ -2759,7 +2748,7 @@ export default function TransporteurDashboard({
                       Registre du Commerce (RC)
                     </label>
                     <div className="bg-slate-100 border border-slate-200 text-slate-500 font-mono px-3 py-1.5 rounded-lg text-xs cursor-not-allowed">
-                      RC 16/00-8849201B25
+                      {currentUser?.nrc || "—"}
                     </div>
                   </div>
 
@@ -2781,25 +2770,25 @@ export default function TransporteurDashboard({
                 <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                   Missions réalisées :{" "}
                   <span className="text-slate-900 font-black block text-sm">
-                    47
+                    {delivered.length}
                   </span>
                 </div>
                 <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                   Années sur NETLOG :{" "}
                   <span className="text-slate-900 font-black block text-sm">
-                    2 ans
+                    {currentUser?.dateInscription ? `Depuis ${currentUser.dateInscription.slice(0, 4)}` : "—"}
                   </span>
                 </div>
                 <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                   Wilayas couvertes :{" "}
                   <span className="text-[#1D9E75] font-black block text-sm">
-                    12 wilayas
+                    {coveredWilayas} wilaya(s)
                   </span>
                 </div>
                 <div className="bg-slate-50/50 p-4 rounded-xl border border-slate-100">
                   Spécialités matériels :{" "}
                   <span className="text-teal-600 font-black block text-sm">
-                    Tautliner, Plateau
+                    —
                   </span>
                 </div>
               </div>
@@ -2823,7 +2812,7 @@ export default function TransporteurDashboard({
       <div className="bg-slate-100 p-4 rounded-2xl border border-gray-150 text-xs flex flex-col sm:flex-row gap-2 justify-between items-center text-slate-700 font-semibold shadow-xs">
         <div>
           Connecté en tant que :{" "}
-          <b>{currentUser?.raisonSociale || "Babassi Transport"}</b>
+          <b>{currentUser?.raisonSociale || "—"}</b>
         </div>
         <button
           onClick={() => {

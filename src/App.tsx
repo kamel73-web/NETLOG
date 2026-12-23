@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import OfferNotifications from "./components/OfferNotifications";
 import React, { useState, useEffect, useRef } from "react";
 import LdvButton from "./components/LdvButton";
 import { submitRegistration, type RegistrationInput } from "./lib/registration";
@@ -2268,7 +2269,6 @@ export default function App() {
                       )[0];
 
                       return linkedBids.map((bid) => {
-                        const score = 4.8;
                         const isCheapest =
                           bid.id === cheapest.id && linkedBids.length > 1;
 
@@ -2287,12 +2287,6 @@ export default function App() {
                                 <h4 className="font-extrabold text-[13px] text-slate-950">
                                   {bid.transporteurRaisonSociale}
                                 </h4>
-                                <span className="text-[10px] text-amber-500 font-bold flex items-center gap-0.5">
-                                  ⭐ {score}{" "}
-                                  <span className="text-slate-400">
-                                    (47 missions)
-                                  </span>
-                                </span>
                                 {isCheapest && (
                                   <span className="bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase px-2 py-0.5 rounded-full">
                                     Meilleure offre (Moins chère)
@@ -3254,8 +3248,8 @@ export default function App() {
 
                   <p className="text-xs text-emerald-100 leading-relaxed font-semibold">
                     {lang === "ar"
-                      ? "منصة فريدة تربط بين طالبي الشحن الصناعيين والتجار مع أكثر من 12,000 ناقل في الجزائر بكل شفافية، سرعة وبدون عمولات مخفية للوسطاء."
-                      : "Une plateforme unique reliant les donneurs d'ordre industriels et commerçants avec plus de 12 000 transporteurs d'Algérie de façon transparente, rapide et sans frais d'intermédiaires."}
+                      ? "منصة فريدة تربط بين طالبي الشحن الصناعيين والتجار مع الناقلين في الجزائر بكل شفافية، سرعة وبدون عمولات مخفية للوسطاء."
+                      : "Une plateforme unique reliant les donneurs d'ordre industriels et commerçants avec les transporteurs d'Algérie de façon transparente, rapide et sans frais d'intermédiaires."}
                   </p>
                 </div>
 
@@ -4720,37 +4714,15 @@ export default function App() {
                 </div>
 
                 {/* Zone 3 — Statistiques rapides (3 compteurs dans le respect de la charte) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                  <div className="card p-4 text-center flex items-center justify-center gap-3 border-l-4 border-l-[#1D9E75]">
-                    <span className="text-2xl">🚛</span>
-                    <div className="text-left">
-                      <div className="text-xs font-black text-[#1A1A2E]">
-                        1 247
-                      </div>
-                      <div className="text-[10px] text-[#6B7280] font-bold uppercase tracking-wide">
-                        camions inscrits
-                      </div>
-                    </div>
-                  </div>
+                <div className="grid grid-cols-1 gap-4 mb-6">
                   <div className="card p-4 text-center flex items-center justify-center gap-3 border-l-4 border-l-[#378ADD]">
                     <span className="text-2xl">📋</span>
                     <div className="text-left">
                       <div className="text-xs font-black text-[#1A1A2E]">
-                        {offres.length}
+                        {offres.filter((o) => o.status === OffreStatus.Publie).length}
                       </div>
                       <div className="text-[10px] text-[#6B7280] font-bold uppercase tracking-wide">
                         offres actives
-                      </div>
-                    </div>
-                  </div>
-                  <div className="card p-4 text-center flex items-center justify-center gap-3 border-l-4 border-l-[#085041]">
-                    <span className="text-2xl">✅</span>
-                    <div className="text-left">
-                      <div className="text-xs font-black text-[#1A1A2E]">
-                        3 420
-                      </div>
-                      <div className="text-[10px] text-[#6B7280] font-bold uppercase tracking-wide">
-                        missions réalisées
                       </div>
                     </div>
                   </div>
@@ -5121,6 +5093,7 @@ export default function App() {
                   translateMarchandise={translateMarchandise}
                 />
               )}
+            {currentUser && <OfferNotifications userId={currentUser.id} lang={lang} />}
             {/* ----------------- TAB: ESPACE COMMERCIAL BVF (PROFIL 3) ----------------- */}
             {currentTab === "commercial" &&
               currentUser?.profil === ProfileType.Commercial && (

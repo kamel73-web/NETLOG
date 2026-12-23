@@ -119,7 +119,8 @@ async function loadProposalsRaw(): Promise<PropositionPrix[]> {
     console.error("loadProposals:", error.message);
     return [];
   }
-  return (data as any[]).map((p) => ({
+  // Les propositions caduques (offre modifiée) restent en base mais ne sont plus affichées
+  return (data as any[]).filter((p) => p.cloture_motif !== "offre_modifiee").map((p) => ({
     id: String(p.id),
     offreId: String(p.offer_id),
     transporteurId: p.transporteur_id,

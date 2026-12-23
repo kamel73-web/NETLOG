@@ -59,6 +59,8 @@ function wilayaCodeFromLabel(label: string): number | null {
   return parseInt(m[1], 10);
 }
 
+import { updateFreightOffer, cancelFreightOffer, type OfferChanges } from "../lib/offerRules";
+
 const ALGERIAN_WILAYAS = [
   "01 - Adrar", "02 - Chlef", "03 - Laghouat", "04 - Oum El Bouaghi", "05 - Batna",
   "06 - Béjaïa", "07 - Biskra", "08 - Béchar", "09 - Blida", "10 - Bouira",
@@ -223,6 +225,11 @@ export default function DonneurDashboard({
 
   // Edit State
   const [editingOffreId, setEditingOffreId] = useState<string | null>(null);
+  // Valeurs à l'ouverture de l'édition : seuls les champs réellement changés sont envoyés
+  const [editSnapshot, setEditSnapshot] = useState<Record<string, any> | null>(null);
+  const [offreToCancel, setOffreToCancel] = useState<any | null>(null);
+  const [cancelMotif, setCancelMotif] = useState("");
+  const [savingOffer, setSavingOffer] = useState(false);
 
   // Active Offre details for props
   const [selectedOffreForProps, setSelectedOffreForProps] = useState<any>(null);
@@ -257,7 +264,7 @@ export default function DonneurDashboard({
   
   // Custom mock active offers tally
   const activeOffersCount = doOffres.filter(o => o.status === OffreStatus.Publie).length;
-  const countNewProps = propositions.filter(p => doOffres.some(o => o.id === p.offreId) && p.status === "En attente").length;
+  const countNewProps = propositions.filter(p => doOffres.some(o => o.id === p.offreId && o.status === OffreStatus.Publie) && p.status === "En attente").length;
   const countMissions = doOffres.filter(o => o.status === OffreStatus.Charge || o.status === OffreStatus.Attribue || o.status === OffreStatus.Decharge).length;
   const countLivreesCeMois = doOffres.filter(o => o.status === OffreStatus.Decharge || o.status === OffreStatus.Valide).length;
 
@@ -325,31 +332,64 @@ export default function DonneurDashboard({
       Number.isFinite(poidsPrecisKg) && poidsPrecisKg > 0 ? poidsPrecisKg / 1000 : Number(formPoids) || 10;
     const commentaire = formRemarques || formInstructionsChargement || undefined;
 
-    // Édition : pas d'API update → local uniquement pour l'instant
     if (editingOffreId) {
-      const updatedOffres = offres.map((o) =>
-        o.id === editingOffreId
-          ? {
-              ...o,
-              depart: departName,
-              arrivee: arriveeName,
-              departDetails: formDepartDetails,
-              arriveeDetails: formArriveeDetails,
-              dateChargement: formDateEnlevement,
-              dateLivraison: formDateLimiteEnlevement || formDateEnlevement,
-              poids: poidsTonnes,
-              marchandise: formNature,
-              moyenExige: formCamionType,
-              nombreVoyages: Number(formNombreVoyages) || 1,
-              prixFixe: formTarifMode === "fixe" ? prixPropose : undefined,
-              commentaire,
-            }
-          : o
-      );
-      saveState(undefined, undefined, updatedOffres);
-      triggerSystemLog(lang === "ar" ? "تم تعديل العرض بنجاح" : "Offre de fret modifiée avec succès !", "success");
-      setEditingOffreId(null);
-      setShowCreateModal(false);
+      const snap = editSnapshot ?? {};
+      const changes: OfferChanges = {};
+      if (formDepartWilaya !== snap.departLabel) changes.wilaya_depart = wilayaDepart;
+      if (formArriveeWilaya !== snap.arriveeLabel) changes.wilaya_arrivee = wilayaArrivee;
+      if (formDepartDetails !== snap.departDetails) changes.point_repere_depart = formDepartDetails;
+      if (formArriveeDetails !== snap.arriveeDetails) changes.point_repere_arrivee = formArriveeDetails;
+      if (formRemarques !== snap.remarques) changes.description = formRemarques;
+      if (Number(formPoids) !== snap.poids) changes.poids_kg = Math.round(Number(formPoids) * 1000);
+      if (formNature !== snap.nature) changes.type_marchandise = formNature;
+      if (prixPropose !== snap.prix) changes.prix_propose = prixPropose;
+      if (formDateEnlevement !== snap.date) changes.date_enlevement_souhaitee = formDateEnlevement;
+      if (formCamionType !== snap.camion) changes.type_moyen_exige = formCamionType;
+      if (Number(formNombreVoyages) !== snap.voyages) changes.nombre_voyages = Number(formNombreVoyages);
+
+      const pending = propositions.filter((p) => p.offreId === editingOffreId && p.status === "En attente").length;
+      if (
+        pending > 0 &&
+        Object.keys(changes).length > 0 &&
+        !window.confirm(`Cette offre a ${pending} proposition(s). Elles seront annulées et les transporteurs prévenus. Continuer ?`)
+      ) {
+        return;
+      }
+
+      setSavingOffer(true);
+      try {
+        const result = await updateFreightOffer(editingOffreId, changes);
+        if (result.changed) {
+          const updatedOffres = offres.map((o) =>
+            o.id === editingOffreId
+              ? {
+                  ...o,
+                  depart: departName,
+                  arrivee: arriveeName,
+                  departDetails: formDepartDetails,
+                  arriveeDetails: formArriveeDetails,
+                  dateChargement: formDateEnlevement,
+                  dateLivraison: formDateEnlevement,
+                  poids: Number(formPoids),
+                  marchandise: formNature,
+                  moyenExige: formCamionType,
+                  nombreVoyages: Number(formNombreVoyages),
+                  prixFixe: prixPropose,
+                  commentaire: formRemarques,
+                }
+              : o
+          );
+          const updatedProps = propositions.filter((p) => !(p.offreId === editingOffreId && p.status === "En attente"));
+          saveState(undefined, undefined, updatedOffres, updatedProps);
+        }
+        triggerSystemLog(result.changed ? "Modification enregistrée." : "Aucun changement à enregistrer.", "success");
+        setEditingOffreId(null);
+        setShowCreateModal(false);
+      } catch (err: any) {
+        triggerSystemLog(`Modification refusée : ${err?.message ?? "erreur inconnue"}`, "danger");
+      } finally {
+        setSavingOffer(false);
+      }
       return;
     }
 
@@ -460,10 +500,10 @@ export default function DonneurDashboard({
     
     // Find transporter details to populate from KYC users registry
     const transUser = users.find(u => u.id === prop.transporteurId) || {
-      nrc: "16/00-0987654B26",
-      nif: "19871601002345600000",
-      tel: prop.tel || "0550 12 34 56",
-      adresse: "Zone Industrielle Oued Smar, Alger",
+      nrc: "",
+      nif: "",
+      tel: prop.tel || "",
+      adresse: "",
     };
     
     const matchedOffre = offres.find(o => o.id === prop.offreId);
@@ -474,11 +514,11 @@ export default function DonneurDashboard({
       offreId: prop.offreId,
       transporteurId: prop.transporteurId,
       transporteurRaisonSociale: prop.transporteurRaisonSociale,
-      transporteurNRC: transUser.nrc || "16/00-0987654SB26",
-      transporteurNIF: transUser.nif || "19851601004481200000",
-      transporteurNIS: "001601080029314", // simulated NIS
-      transporteurTel: transUser.tel || "0550 12 34 56",
-      transporteurAdresse: transUser.adresse || "Zone Industrielle, Alger",
+      transporteurNRC: transUser.nrc || "—",
+      transporteurNIF: transUser.nif || "—",
+      transporteurNIS: "—", // non collecté à ce jour
+      transporteurTel: transUser.tel || "—",
+      transporteurAdresse: transUser.adresse || "—",
       donneurId: currentUser.id,
       donneurRaisonSociale: currentUser.raisonSociale || `${currentUser.prenom} ${currentUser.nom}`,
       marchandise: matchedOffre ? matchedOffre.marchandise : "Fret Routier",
@@ -651,13 +691,67 @@ export default function DonneurDashboard({
     triggerSystemLog("Les factures sont émises par le transporteur. Vous les retrouvez dans l'onglet Factures.", "info");
   };
 
-  const handleCancelOffre = (id: string) => {
-    const updatedOffres = offres.map(o => {
-      if (o.id === id) return { ...o, status: "Annulée" as any };
-      return o;
-    });
-    saveState(undefined, undefined, updatedOffres);
-    triggerSystemLog("Offre de fret annulée.", "info");
+  const startEdit = (o: any) => {
+    const label = (name: string) => ALGERIAN_WILAYAS.find((w) => w.replace(/^\d+\s*-\s*/, "") === name) ?? name;
+    const snap = {
+      departLabel: label(o.depart),
+      arriveeLabel: label(o.arrivee),
+      departDetails: o.departDetails || "",
+      arriveeDetails: o.arriveeDetails || "",
+      remarques: o.commentaire || "",
+      nature: o.marchandise || "",
+      poids: Number(o.poids) || 0,
+      prix: Number(o.prixFixe) || 0,
+      date: o.dateChargement || "",
+      camion: o.moyenExige,
+      voyages: Number(o.nombreVoyages) || 1,
+    };
+    setEditSnapshot(snap);
+    setEditingOffreId(o.id);
+    setFormDepartWilaya(snap.departLabel);
+    setFormArriveeWilaya(snap.arriveeLabel);
+    setFormDepartDetails(snap.departDetails);
+    setFormArriveeDetails(snap.arriveeDetails);
+    setFormRemarques(snap.remarques);
+    setFormInstructionsChargement("");
+    setFormNature(snap.nature);
+    setFormPoids(snap.poids);
+    setFormVolume(o.volume || "");
+    setFormDateEnlevement(snap.date);
+    setFormTarifMode(snap.prix > 0 ? "fixe" : "libre");
+    setFormMontantFixe(snap.prix || "");
+    setFormCamionType(snap.camion);
+    setFormNombreVoyages(snap.voyages);
+    setFormDetails(EMPTY_DETAILS);
+    setShowCreateModal(true);
+  };
+
+  const requestCancel = (offre: any) => {
+    setCancelMotif("");
+    setOffreToCancel(offre);
+  };
+
+  const confirmCancel = async () => {
+    const offre = offreToCancel;
+    setSavingOffer(true);
+    try {
+      await cancelFreightOffer(offre.id, cancelMotif);
+      saveState(
+        undefined,
+        undefined,
+        offres.map((o) => (o.id === offre.id ? { ...o, status: OffreStatus.Annule } : o)),
+        propositions.map((p) => (p.offreId === offre.id && p.status === "En attente" ? { ...p, status: "Rejeté" } : p))
+      );
+      setMissions((prev) =>
+        prev.map((m) => (String(m.offreId) === String(offre.id) ? { ...m, status: "annulee" as any } : m))
+      );
+      setOffreToCancel(null);
+      triggerSystemLog("Offre annulée. Elle reste dans l'historique.", "success");
+    } catch (err: any) {
+      triggerSystemLog(`Annulation refusée : ${err?.message ?? "erreur inconnue"}`, "danger");
+    } finally {
+      setSavingOffer(false);
+    }
   };
 
   const handleDeclarePayment = () => {
@@ -690,12 +784,17 @@ export default function DonneurDashboard({
                 year: 'numeric', 
                 month: 'long', 
                 day: 'numeric' 
-              })} · <Clock className="w-4 h-4 text-emerald-300 inline ml-1" /> 09:43 Alger
+              })} · <Clock className="w-4 h-4 text-emerald-300 inline ml-1" /> {new Date().toLocaleTimeString("fr-DZ", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Algiers" })} Alger
             </p>
           </div>
           <div className="self-start">
             <button 
               onClick={() => {
+                if (editingOffreId) {
+                  // Ne pas reprendre les champs de l’offre qui vient d’être modifiée
+                  setFormDepartDetails(""); setFormArriveeDetails(""); setFormNature(""); setFormPoids("");
+                  setFormRemarques(""); setFormMontantFixe(""); setFormVolume("");
+                }
                 setEditingOffreId(null);
                 setShowCreateModal(true);
                 setSuccessPublishMsg("");
@@ -720,7 +819,7 @@ export default function DonneurDashboard({
               <Bell className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-xs font-extrabold text-indigo-950">🔔 7 nouvelles propositions sur vos offres — Consultez-les</p>
+              <p className="text-xs font-extrabold text-indigo-950">🔔 {countNewProps} proposition(s) en attente sur vos offres</p>
               <p className="text-[10px] text-indigo-600 font-semibold">{lang === "ar" ? "اضغط هنا لمقارنة الأسعار واختيار الناقل" : "Cliquez pour comparer les offres et allouer les frets"}</p>
             </div>
           </div>
@@ -981,7 +1080,7 @@ export default function DonneurDashboard({
                       return offre.status === OffreStatus.Publie;
                     }
                     if (offreFilterStatus === "annulees") {
-                      return offre.status === "Annulée";
+                      return offre.status === OffreStatus.Annule;
                     }
                     if (offreFilterStatus === "en_cours") {
                       return offre.status === OffreStatus.Attribue || offre.status === OffreStatus.Charge;
@@ -1024,7 +1123,7 @@ export default function DonneurDashboard({
                     let statusColorStyle = "bg-amber-50 text-amber-700";
                     let statusDotStyle = "bg-amber-500";
                     
-                    if (offre.status === "Annulée") {
+                    if (offre.status === OffreStatus.Annule) {
                       statusLabel = "Annulée";
                       statusColorStyle = "bg-rose-50 text-rose-700";
                       statusDotStyle = "bg-rose-500";
@@ -1096,23 +1195,7 @@ export default function DonneurDashboard({
                                   <Eye className="w-4 h-4" />
                                 </button>
                                 <button
-                                  onClick={() => {
-                                    // Prepopulate form fields for edit
-                                    setEditingOffreId(offre.id);
-                                    setFormDepartWilaya(offre.depart);
-                                    setFormDepartDetails(offre.departDetails || "");
-                                    setFormArriveeWilaya(offre.arrivee);
-                                    setFormArriveeDetails(offre.arriveeDetails || "");
-                                    setFormNature(offre.marchandise);
-                                    setFormPoids(offre.poids || "");
-                                    setFormVolume(offre.volume || "");
-                                    setFormConditionsPaiement(offre.conditionsPaiement || "Paiement à la livraison");
-                                    setFormDateEnlevement(offre.dateChargement || "");
-                                    setFormMontantFixe(offre.prixFixe || "");
-                                    setFormCamionType(offre.moyenExige || MoyenType.Tautliner);
-                                    setFormNombreVoyages(offre.nombreVoyages || 1);
-                                    setShowCreateModal(true);
-                                  }}
+                                  onClick={() => startEdit(offre)}
                                   className="dashboard-offer-action"
                                   type="button"
                                   title="Modifier l'offre"
@@ -1121,7 +1204,7 @@ export default function DonneurDashboard({
                                   <Pencil className="w-4 h-4" />
                                 </button>
                                 <button
-                                  onClick={() => handleCancelOffre(offre.id)}
+                                  onClick={() => requestCancel(offre)}
                                   className="dashboard-offer-action"
                                   type="button"
                                   title="Annuler l'offre"
@@ -1134,7 +1217,14 @@ export default function DonneurDashboard({
 
                             {statusLabel === "Mission confirmée" && (
                               <div className="flex gap-1.5 items-center">
-                                <span className="text-[10px] text-gray-400 italic font-mono mr-1">Alloué</span>
+                                <button
+                                  type="button"
+                                  onClick={() => requestCancel(offre)}
+                                  title="Annuler la mission (motif obligatoire)"
+                                  className="text-[10px] font-bold text-slate-400 hover:text-rose-600 underline cursor-pointer mr-1"
+                                >
+                                  Annuler…
+                                </button>
                                 <button
                                   onClick={() => {
                                     setActiveSubTab("missions");
@@ -1605,15 +1695,15 @@ export default function DonneurDashboard({
                 </div>
                 <div>
                   <span className="text-slate-400 block font-semibold">Représentant officiel:</span>
-                  <strong className="text-slate-800 font-extrabold">{currentUser?.nom || "Kamel"} {currentUser?.prenom || "Babassi"}</strong>
+                  <strong className="text-slate-800 font-extrabold">{currentUser?.nom || "—"} {currentUser?.prenom || ""}</strong>
                 </div>
                 <div className="mt-1">
                   <span className="text-slate-400 block font-semibold">Registre de Commerce (RC):</span>
-                  <strong className="text-slate-800 font-mono text-[10px]">{currentUser?.nrc || "16/00-482012B26"}</strong>
+                  <strong className="text-slate-800 font-mono text-[10px]">{currentUser?.nrc || "—"}</strong>
                 </div>
                 <div className="mt-1">
                   <span className="text-slate-400 block font-semibold">Numéro d'Identifiant Fiscal (NIF):</span>
-                  <strong className="text-slate-800 font-mono text-[10px]">002016482103982</strong>
+                  <strong className="text-slate-800 font-mono text-[10px]">{currentUser?.nif || "—"}</strong>
                 </div>
               </div>
             </div>
@@ -2625,22 +2715,10 @@ export default function DonneurDashboard({
             <div className="p-4 sm:p-6 border-t border-slate-100 flex flex-col sm:flex-row gap-2 justify-between bg-slate-50 rounded-b-3xl shrink-0">
               
               {/* Left action: Modifier/Supprimer directly from modal if status is editable */}
-              <div className="flex gap-2">
+              <div className={selectedOffreForDetails.status === OffreStatus.Publie ? "flex gap-2" : "hidden"}>
                 <button
                   onClick={() => {
-                    const o = selectedOffreForDetails;
-                    setEditingOffreId(o.id);
-                    setFormDepartWilaya(o.depart);
-                    setFormDepartDetails(o.departDetails || "");
-                    setFormArriveeWilaya(o.arrivee);
-                    setFormArriveeDetails(o.arriveeDetails || "");
-                    setFormNature(o.marchandise);
-                    setFormPoids(o.poids || "");
-                    setFormVolume(o.volume || "");
-                    setFormConditionsPaiement(o.conditionsPaiement || "Paiement à la livraison");
-                    setFormDateEnlevement(o.dateChargement || "");
-                    setFormMontantFixe(o.prixFixe || "");
-                    setShowCreateModal(true);
+                    startEdit(selectedOffreForDetails);
                     setSelectedOffreForDetails(null);
                   }}
                   className="flex-1 sm:flex-initial px-4 py-2 bg-[#378ADD] hover:bg-[#0C447C] text-white rounded-lg font-extrabold text-xs transition cursor-pointer flex items-center justify-center gap-1"
@@ -2649,14 +2727,12 @@ export default function DonneurDashboard({
                 </button>
                 <button
                   onClick={() => {
-                    if (window.confirm("Êtes-vous sûr de vouloir supprimer cette offre de fret ?")) {
-                      handleCancelOffre(selectedOffreForDetails.id);
-                      setSelectedOffreForDetails(null);
-                    }
+                    requestCancel(selectedOffreForDetails);
+                    setSelectedOffreForDetails(null);
                   }}
                   className="flex-1 sm:flex-initial px-4 py-2 bg-[#D85A30] hover:bg-[#bf4d26] text-white rounded-lg font-extrabold text-xs transition cursor-pointer flex items-center justify-center gap-1"
                 >
-                  ❌ Supprimer
+                  ❌ Annuler l'offre
                 </button>
               </div>
 
@@ -2674,6 +2750,43 @@ export default function DonneurDashboard({
       )}
 
       {/* ──────────────────────────────────────────────────────────────────────── */}
+      {/* MODAL: ANNULATION D'UNE OFFRE */}
+      {offreToCancel && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="cancel-title" className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4">
+            <h3 id="cancel-title" className="text-sm font-black text-slate-900">
+              Annuler l'offre n° {offreToCancel.id} ({offreToCancel.depart} → {offreToCancel.arrivee})
+            </h3>
+            <p className="text-xs text-slate-600">
+              L'offre reste dans l'historique et les transporteurs concernés sont prévenus. Cette action est définitive.
+            </p>
+            <label className="block text-xs font-bold text-slate-700">
+              Motif {offreToCancel.status === OffreStatus.Publie ? "(facultatif)" : "(obligatoire, 10 caractères minimum)"}
+              <textarea
+                value={cancelMotif}
+                onChange={(e) => setCancelMotif(e.target.value)}
+                maxLength={300}
+                rows={3}
+                className="mt-1 w-full border border-slate-200 rounded-xl p-2 font-normal"
+              />
+            </label>
+            <div className="flex justify-end gap-2 text-xs font-bold">
+              <button type="button" onClick={() => setOffreToCancel(null)} className="px-4 py-2 rounded-lg hover:bg-slate-100 cursor-pointer">
+                Retour
+              </button>
+              <button
+                type="button"
+                onClick={confirmCancel}
+                disabled={savingOffer || (offreToCancel.status !== OffreStatus.Publie && cancelMotif.trim().length < 10)}
+                className="px-4 py-2 rounded-lg bg-rose-600 text-white disabled:opacity-40 cursor-pointer"
+              >
+                {savingOffer ? "Annulation…" : "Confirmer l'annulation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL: RÈGLEMENT D'UNE FACTURE */}
       
     </div>

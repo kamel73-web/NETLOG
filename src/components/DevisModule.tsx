@@ -795,7 +795,7 @@ export default function DevisModule({
                 <div className="space-y-1 block max-w-sm mx-auto">
                   <span className="text-xs text-slate-500 dark:text-slate-400 font-extrabold block">Authentification par SMS OTP</span>
                   <p className="text-[10px] text-slate-400">
-                    Sera envoyé sur votre numéro de téléphone KYC certifié ({currentUser.tel || "0550 12 34 56"}).
+                    Sera envoyé sur votre numéro de téléphone KYC certifié ({currentUser.tel || "—"}).
                   </p>
                 </div>
 
@@ -995,7 +995,7 @@ export default function DevisModule({
                 <div className="text-[10.5px] text-slate-500 space-y-1 font-medium leading-relaxed">
                   <p>📍 Adresse : <span className="text-slate-800 font-bold">{viewingDevis.transporteurAdresse || "Z.I. Rouiba Lot 14, Alger"}</span></p>
                   <p>📞 Tél : <span className="text-slate-800 font-bold">{viewingDevis.transporteurTel}</span></p>
-                  <p>N° Registre Commerce (RC) : <span className="font-mono font-bold text-slate-800">{viewingDevis.transporteurNRC || "16/00-0987654B26"}</span></p>
+                  <p>N° Registre Commerce (RC) : <span className="font-mono font-bold text-slate-800">{viewingDevis.transporteurNRC || "—"}</span></p>
                   <p>NIF : <span className="font-mono font-bold text-slate-800">{viewingDevis.transporteurNIF || "19871601002345600000"}</span></p>
                   <p>NIS N° : <span className="font-mono text-slate-800">{viewingDevis.transporteurNIS || "001601080029314"}</span></p>
                 </div>
@@ -1022,9 +1022,9 @@ export default function DevisModule({
               <div className="p-3.5 bg-slate-50 border rounded-2xl">
                 <span className="text-[8.5px] text-slate-400 font-black uppercase tracking-wider font-mono block mb-1">CLIENT (DONNEUR D'ORDRE)</span>
                 <p className="font-black text-slate-900 text-xs">{viewingDevis.donneurRaisonSociale}</p>
-                <p className="text-slate-500">📍 Adresse : Bab Ezzouar, Alger</p>
-                <p className="text-slate-500">N° RC : 16/00-1234567B25</p>
-                <p className="text-slate-500">NIF : 19851601004481200000</p>
+                <p className="text-slate-500">📍 Adresse : {users.find((u) => u.id === viewingDevis.donneurId)?.adresse || "—"}</p>
+                <p className="text-slate-500">N° RC : {users.find((u) => u.id === viewingDevis.donneurId)?.nrc || "—"}</p>
+                <p className="text-slate-500">NIF : {users.find((u) => u.id === viewingDevis.donneurId)?.nif || "—"}</p>
               </div>
 
               <div className="p-3.5 bg-slate-50 border rounded-2xl">

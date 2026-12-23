@@ -121,11 +121,11 @@ export default function ContractDocument({
       : prestataire?.raisonSociale || "Équipe de Transporteurs Partenaires NETLOG";
 
   const emetteurRC = isAbonnement || isConventionne
-    ? "16/00-1102934B22 (Sarl NETLOG)"
-    : prestataire?.nrc || "0974301-A-16";
+    ? "—"
+    : prestataire?.nrc || "—";
 
   const emetteurNIF = isAbonnement || isConventionne
-    ? "001616099120349"
+    ? "—"
     : prestataire?.nif || "1984530012019";
 
   const emetteurAdresse = isAbonnement || isConventionne
@@ -337,11 +337,11 @@ export default function ContractDocument({
               </span>
               <p className="font-bold text-slate-950 text-xs">{donneur?.raisonSociale || "—"}</p>
               <p className="text-[11px] text-slate-600 mt-1">
-                <b>Responsable :</b> {donneur?.nom || "Kamel"} {donneur?.prenom || "Babassi"}<br />
-                <b>RC N° :</b> {donneur?.nrc || "0974100-B-16"}<br />
-                <b>Wilaya d'origine :</b> {donneur?.wilaya || "Alger"}<br />
-                <b>Adresse :</b> {donneur?.adresse || "12 Rue des Frères Bouadou, Bir Mourad Raïs, Alger"}<br />
-                <b>Tél :</b> {donneur?.tel || "021 54 88 90"} • <b>Email :</b> {donneur?.email || "Kam.babassi@gmail.com"}
+                <b>Responsable :</b> {donneur?.nom || "—"} {donneur?.prenom || ""}<br />
+                <b>RC N° :</b> {donneur?.nrc || "—"}<br />
+                <b>Wilaya d'origine :</b> {donneur?.wilaya || "—"}<br />
+                <b>Adresse :</b> {donneur?.adresse || "—"}<br />
+                <b>Tél :</b> {donneur?.tel || "—"} • <b>Email :</b> {donneur?.email || "—"}
               </p>
             </div>
           </div>
@@ -681,10 +681,10 @@ export default function ContractDocument({
                     <b>Bénéficiaire Officiel :</b> SARL SOLUTIONS LOGISTIQUES NETLOG DZ<br />
                     <b>Numéro de Compte RIB (BDL Algérie) :</b> 
                     <span className="bg-slate-100 font-mono text-slate-900 font-bold px-1.5 py-0.5 rounded ml-1 tracking-wider text-[11px]">
-                      005 00104 1234567890 55
+                      À compléter
                     </span>
                     <br />
-                    Pour BaridiMob CCP Algerie utilisez le RIP : <span className="font-mono font-bold">007999990022334455-88</span>.
+                    Pour BaridiMob CCP Algerie utilisez le RIP : <span className="font-mono font-bold">À compléter</span>.
                   </p>
                   <p className="mt-2 italic font-semibold text-[#085041]">
                     Veuillez spécifier la référence de facturation certifiée {codeUnique} dans l’objet de votre virement ou chèque pour accélérer la validation comptable administrée de votre versement par le robot BVF.
