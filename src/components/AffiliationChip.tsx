@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ProfileType } from "../types";
+import ExternalCarriersPanel from "./ExternalCarriersPanel";
 import {
   type Affiliate,
   type Invitation,
@@ -43,6 +44,7 @@ export default function AffiliationChip({ currentUser, triggerSystemLog, onAlert
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<CarrierHit[]>([]);
   const [searched, setSearched] = useState(false);
+  const [tab, setTab] = useState<"inscrit" | "externe">("inscrit");
 
   const refresh = async () => {
     try {
@@ -150,6 +152,21 @@ export default function AffiliationChip({ currentUser, triggerSystemLog, onAlert
                         Transporteurs affiliés ou invités : <b>{quota.utilises}</b> sur <b>{unlimited ? "illimité" : quota.limite}</b>
                       </div>
                     )}
+                    <div className="grid grid-cols-2 gap-1 bg-slate-100 rounded-xl p-1 font-bold">
+                      <button
+                        onClick={() => setTab("inscrit")}
+                        className={`py-2 rounded-lg cursor-pointer ${tab === "inscrit" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+                      >
+                        Transporteur inscrit
+                      </button>
+                      <button
+                        onClick={() => setTab("externe")}
+                        className={`py-2 rounded-lg cursor-pointer ${tab === "externe" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+                      >
+                        Transporteur non abonné
+                      </button>
+                    </div>
+                    {tab === "inscrit" && (
                     <div className="border border-slate-100 rounded-2xl p-3 space-y-2">
                       <span className="text-[10px] font-black uppercase text-slate-800 block">Inviter un transporteur</span>
                       <div className="flex gap-2">
@@ -192,9 +209,18 @@ export default function AffiliationChip({ currentUser, triggerSystemLog, onAlert
                         </div>
                       ))}
                     </div>
+                    )}
+                    {tab === "externe" && (
+                      <ExternalCarriersPanel
+                        ownerName={currentUser?.raisonSociale || [currentUser?.prenom, currentUser?.nom].filter(Boolean).join(" ") || "Votre donneur d'ordre"}
+                        triggerSystemLog={triggerSystemLog}
+                        onChanged={() => void refresh()}
+                      />
+                    )}
                   </>
                 )}
 
+                {tab === "inscrit" && (
                 <div>
                   <span className="text-[10px] font-black uppercase text-slate-800 block mb-1">Ma liste</span>
                   {affiliates.length === 0 ? (
@@ -221,6 +247,7 @@ export default function AffiliationChip({ currentUser, triggerSystemLog, onAlert
                     ))
                   )}
                 </div>
+                )}
               </>
             )}
 
