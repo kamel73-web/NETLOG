@@ -34,8 +34,8 @@ async function startServer() {
     console.log("Production mode: Static files served from dist/.");
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server successfully running on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, () => {
+    console.log(`Server successfully running on http://localhost:${PORT}`);
   });
 }
 
